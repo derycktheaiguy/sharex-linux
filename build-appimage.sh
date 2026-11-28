@@ -36,7 +36,7 @@ cp vendor/ShareX.OCR/Models/LICENSE-PaddleOCR.txt build/AppDir/usr/share/doc/sha
 cp vendor/ShareX.OCR/Models/LICENSE-OnnxRuntime.txt build/AppDir/usr/share/doc/sharex-linux/OnnxRuntime_license.txt
 cp README.md docs/SECURITY.md docs/THIRD_PARTY.md packaging/SOURCE.txt build/AppDir/usr/share/doc/sharex-linux/
 mkdir -p build/AppDir/usr/share/doc/sharex-linux/docs/screenshots
-cp docs/screenshots/*.png build/AppDir/usr/share/doc/sharex-linux/docs/screenshots/
+cp docs/screenshots/*.png docs/screenshots/*.jpg build/AppDir/usr/share/doc/sharex-linux/docs/screenshots/
 chmod +x build/AppDir/AppRun
 chmod -R a+rX build/AppDir
 

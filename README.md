@@ -1,3 +1,5 @@
+![ShareX-Linux banner](docs/screenshots/banner.jpg)
+
 # ShareX Linux
 
 An unofficial, native Linux port of **ShareX 22.5.0**, shipped as a self-contained AppImage for Ubuntu.
