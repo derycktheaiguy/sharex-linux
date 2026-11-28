@@ -1,0 +1,10 @@
+bin/
+obj/
+build/
+*.user
+*.suo
+.vs/
+.idea/
+node_modules/
+artifacts/
+squashfs-root/

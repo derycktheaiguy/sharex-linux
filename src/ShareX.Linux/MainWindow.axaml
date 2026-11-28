@@ -1,0 +1,323 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ShareX.Linux.Views.MainWindow"
+        Title="ShareX Linux"
+        Width="1180" Height="800" MinWidth="980" MinHeight="640"
+        Background="#101218"
+        WindowStartupLocation="CenterScreen">
+    <Window.Styles>
+        <Style Selector="TextBlock.h1">
+            <Setter Property="FontSize" Value="26" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#F4F6FA" />
+        </Style>
+        <Style Selector="TextBlock.h2">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#E8ECF4" />
+        </Style>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="#98A2B3" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="TextBlock.label">
+            <Setter Property="Foreground" Value="#AEB7C6" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.nav">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Padding" Value="14,11" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#B8C0CE" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+        <Style Selector="Button.nav:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#232833" />
+        </Style>
+        <Style Selector="Button.nav.active">
+            <Setter Property="Background" Value="{DynamicResource ShareX.Brush.Accent}" />
+            <Setter Property="Foreground" Value="{DynamicResource ShareX.Brush.Accent.Foreground}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button.nav.active:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ShareX.Brush.Accent}" />
+        </Style>
+        <Style Selector="Button.primary">
+            <Setter Property="Background" Value="#E5484D" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="18,10" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#F2555A" />
+        </Style>
+        <Style Selector="Button.secondary">
+            <Setter Property="Background" Value="#232833" />
+            <Setter Property="Foreground" Value="#E8ECF4" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14,9" />
+        </Style>
+        <Style Selector="Button.secondary:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#2E3542" />
+        </Style>
+        <Style Selector="Button.capture">
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="MinHeight" Value="118" />
+            <Setter Property="Background" Value="#181C24" />
+            <Setter Property="BorderBrush" Value="#2A3140" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="18" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.capture:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#1F2530" />
+        </Style>
+        <Style Selector="Border.panel">
+            <Setter Property="Background" Value="#161A22" />
+            <Setter Property="BorderBrush" Value="#252B36" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="20" />
+        </Style>
+        <Style Selector="TextBox">
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="MinHeight" Value="34" />
+        </Style>
+    </Window.Styles>
+
+    <Grid ColumnDefinitions="236,*">
+        <Border Grid.Column="0" Background="#0C0E13" Padding="16,20">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="4,0,4,26">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Image x:Name="LogoImage" Width="40" Height="40" />
+                        <StackPanel VerticalAlignment="Center" Spacing="0">
+                            <TextBlock Text="ShareX" FontSize="19" FontWeight="Bold" Foreground="#F4F6FA" />
+                            <TextBlock Text="Linux" FontSize="12" Foreground="#E5484D" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock Classes="muted" Text="Capture · annotate · share" FontSize="11" />
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom" Spacing="6">
+                    <TextBlock x:Name="VersionText" Classes="muted" FontSize="11" />
+                    <TextBlock Text="GPL-3.0 · based on ShareX" Classes="muted" FontSize="10" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <Button x:Name="NavCapture" Classes="nav active" Content="Capture" Click="OnNavCapture" />
+                    <Button x:Name="NavHistory" Classes="nav" Content="History" Click="OnNavHistory" />
+                    <Button x:Name="NavSettings" Classes="nav" Content="Settings" Click="OnNavSettings" />
+                    <Button x:Name="NavAbout" Classes="nav" Content="About" Click="OnNavAbout" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="1" RowDefinitions="*,Auto">
+            <Panel Margin="30,24,30,18">
+                <ScrollViewer x:Name="CapturePage">
+                    <StackPanel Spacing="20" MaxWidth="980">
+                        <StackPanel Spacing="4">
+                            <TextBlock Classes="h1" Text="Capture" />
+                            <TextBlock Classes="muted" Text="Take a screenshot and send it straight to the ShareX editor." />
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,*,*">
+                            <Button Grid.Column="0" Classes="capture" Margin="0,0,10,0" Click="OnCaptureRegion" ToolTip.Tip="Ctrl+Alt+4 (after installing GNOME shortcuts)">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="h2" Text="Region" />
+                                    <TextBlock Classes="muted" Text="Drag a rectangle in the system capture overlay." TextWrapping="Wrap" />
+                                    <TextBlock Text="Ctrl + Alt + 4" Foreground="#E5484D" FontSize="12" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="1" Classes="capture" Margin="5,0,5,0" Click="OnCaptureWindow" ToolTip.Tip="Ctrl+Alt+5 (after installing GNOME shortcuts)">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="h2" Text="Window" />
+                                    <TextBlock Classes="muted" Text="Pick a window in the system capture overlay." TextWrapping="Wrap" />
+                                    <TextBlock Text="Ctrl + Alt + 5" Foreground="#E5484D" FontSize="12" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="2" Classes="capture" Margin="10,0,0,0" Click="OnCaptureFullscreen" ToolTip.Tip="Print (after installing GNOME shortcuts)">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="h2" Text="Fullscreen" />
+                                    <TextBlock Classes="muted" Text="Capture the entire screen immediately." TextWrapping="Wrap" />
+                                    <TextBlock Text="Print" Foreground="#E5484D" FontSize="12" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                            <Button Classes="primary" Content="Capture text (OCR)" Click="OnCaptureOcr" />
+                            <TextBlock Classes="muted" Text="Select a region; recognized text is copied to the clipboard." VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                            <TextBlock Classes="label" Text="Delay before capture" />
+                            <NumericUpDown x:Name="DelayBox" Width="110" Minimum="0" Maximum="30" Value="0" Increment="1" />
+                            <TextBlock Classes="muted" Text="seconds" VerticalAlignment="Center" />
+                            <Border Width="14" />
+                            <Button x:Name="OpenImageButton" Classes="secondary" Content="Open image in editor…" Click="OnOpenImage" />
+                        </StackPanel>
+
+                        <Border Classes="panel">
+                            <StackPanel Spacing="12">
+                                <TextBlock Classes="h2" Text="System integration" />
+                                <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto,Auto" >
+                                    <TextBlock Grid.Row="0" Classes="label" Text="Capture backend" />
+                                    <TextBlock Grid.Row="0" Grid.Column="1" x:Name="BackendText" Text="Checking…" />
+
+                                    <TextBlock Grid.Row="1" Classes="label" Text="Desktop portal" Margin="0,8,0,0" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" x:Name="PortalText" Text="Checking…" Margin="0,8,0,0" />
+
+                                    <TextBlock Grid.Row="2" Classes="label" Text="Global shortcuts" Margin="0,8,0,0" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" x:Name="HotkeyText" Text="Not installed" Margin="0,8,0,0" />
+
+                                    <TextBlock Grid.Row="3" Classes="label" Text="Library folder" Margin="0,8,0,0" />
+                                    <TextBlock Grid.Row="3" Grid.Column="1" x:Name="LibraryText" Text="" Margin="0,8,0,0" TextWrapping="Wrap" />
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Button Classes="secondary" Content="Open settings" Click="OnNavSettings" />
+                                    <Button Classes="secondary" Content="Install shortcuts" Click="OnInstallShortcuts" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <ScrollViewer x:Name="HistoryPage" IsVisible="False">
+                    <StackPanel Spacing="16" MaxWidth="980">
+                        <Grid ColumnDefinitions="*,Auto,Auto">
+                            <StackPanel Spacing="4">
+                                <TextBlock Classes="h1" Text="History" />
+                                <TextBlock Classes="muted" Text="Captures are stored in your library and never uploaded unless you ask." />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="secondary" Content="Refresh" Click="OnRefreshHistory" Margin="0,0,10,0" />
+                            <Button Grid.Column="2" Classes="secondary" Content="Open folder" Click="OnOpenLibrary" />
+                        </Grid>
+                        <Border x:Name="HistoryPanel" Classes="panel" Padding="10">
+                            <StackPanel x:Name="HistoryList" Spacing="6" />
+                        </Border>
+                        <TextBlock x:Name="HistoryEmptyText" Classes="muted" Text="No captures yet." HorizontalAlignment="Center" Margin="0,40" />
+                    </StackPanel>
+                </ScrollViewer>
+
+                <ScrollViewer x:Name="SettingsPage" IsVisible="False">
+                    <StackPanel Spacing="16" MaxWidth="980">
+                        <StackPanel Spacing="4">
+                            <TextBlock Classes="h1" Text="Settings" />
+                            <TextBlock Classes="muted" Text="All settings are stored with owner-only permissions in your config directory." />
+                        </StackPanel>
+
+                        <Border Classes="panel">
+                            <StackPanel Spacing="12">
+                                <TextBlock Classes="h2" Text="Capture" />
+                                <Grid ColumnDefinitions="220,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" >
+                                    <TextBlock Grid.Row="0" Classes="label" Text="Library folder" />
+                                    <Grid Grid.Row="0" Grid.Column="1" ColumnDefinitions="*,Auto">
+                                        <TextBox x:Name="CaptureDirBox" />
+                                        <Button Grid.Column="1" Classes="secondary" Content="Browse…" Click="OnBrowseCaptureDir" Margin="8,0,0,0" />
+                                    </Grid>
+
+                                    <TextBlock Grid.Row="1" Classes="label" Text="File name pattern" Margin="0,10,0,0" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" x:Name="FilenamePatternBox" Margin="0,10,0,0" />
+
+                                    <TextBlock Grid.Row="2" Classes="label" Text="Subfolder pattern" Margin="0,10,0,0" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" x:Name="SubfolderPatternBox" Margin="0,10,0,0" />
+
+                                    <TextBlock Grid.Row="3" Classes="label" Text="After capture" Margin="0,10,0,0" />
+                                    <ComboBox Grid.Row="3" Grid.Column="1" x:Name="AfterCaptureCombo" Margin="0,10,0,0" HorizontalAlignment="Left" MinWidth="280" />
+
+                                    <TextBlock Grid.Row="4" Classes="label" Text="Capture backend" Margin="0,10,0,0" />
+                                    <ComboBox Grid.Row="4" Grid.Column="1" x:Name="BackendCombo" Margin="0,10,0,0" HorizontalAlignment="Left" MinWidth="220" />
+
+                                    <TextBlock Grid.Row="5" Classes="label" Text="History limit" Margin="0,10,0,0" />
+                                    <NumericUpDown Grid.Row="5" Grid.Column="1" x:Name="HistoryLimitBox" Margin="0,10,0,0" Minimum="10" Maximum="5000" HorizontalAlignment="Left" Width="140" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="panel">
+                            <StackPanel Spacing="12">
+                                <TextBlock Classes="h2" Text="Upload destination" />
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <TextBlock Classes="label" Text="Uploader" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="UploaderCombo" MinWidth="260" SelectionChanged="OnUploaderChanged" />
+                                </StackPanel>
+                                <Grid ColumnDefinitions="220,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" >
+                                    <TextBlock Grid.Row="0" Classes="label" Text="Endpoint" />
+                                    <TextBox Grid.Row="0" Grid.Column="1" x:Name="EndpointBox" />
+
+                                    <TextBlock Grid.Row="1" Classes="label" Text="File field name" Margin="0,10,0,0" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" x:Name="FieldNameBox" Margin="0,10,0,0" />
+
+                                    <TextBlock Grid.Row="2" Classes="label" Text="Header name (optional)" Margin="0,10,0,0" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" x:Name="HeaderNameBox" Margin="0,10,0,0" />
+
+                                    <TextBlock Grid.Row="3" Classes="label" Text="Header value / secret" Margin="0,10,0,0" />
+                                    <TextBox Grid.Row="3" Grid.Column="1" x:Name="HeaderValueBox" Margin="0,10,0,0" PasswordChar="•" />
+
+                                    <TextBlock Grid.Row="4" Classes="label" Text="Response" Margin="0,10,0,0" />
+                                    <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="0,10,0,0">
+                                        <ComboBox x:Name="ResponseModeCombo" MinWidth="120" />
+                                        <TextBox x:Name="ResponsePathBox" PlaceholderText="JSON path, e.g. data.link" MinWidth="260" />
+                                    </StackPanel>
+
+                                    <TextBlock Grid.Row="5" Classes="label" Text="Maximum size (MB)" Margin="0,10,0,0" />
+                                    <NumericUpDown Grid.Row="5" Grid.Column="1" x:Name="MaxSizeBox" Margin="0,10,0,0" Minimum="1" Maximum="2048" HorizontalAlignment="Left" Width="140" />
+                                </Grid>
+                                <TextBlock Classes="muted" Text="HTTPS is required. Plain HTTP is only accepted for loopback development endpoints. Secrets are stored in a 0600 file and never written to logs." TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Button x:Name="SaveSettingsButton" Classes="primary" Content="Save settings" Click="OnSaveSettings" />
+                            <Button Classes="secondary" Content="Run self-test" Click="OnRunSelfTest" />
+                            <Button Classes="secondary" Content="Open config folder" Click="OnOpenConfigFolder" />
+                            <Button Classes="secondary" Content="Install GNOME shortcuts" Click="OnInstallShortcuts" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <ScrollViewer x:Name="AboutPage" IsVisible="False">
+                    <StackPanel Spacing="18" MaxWidth="820">
+                        <TextBlock Classes="h1" Text="About" />
+                        <Border Classes="panel">
+                            <StackPanel Spacing="12">
+                                <TextBlock x:Name="AboutVersionText" Classes="h2" />
+                                <TextBlock TextWrapping="Wrap" Classes="muted"
+                                           Text="ShareX Linux is an unofficial Linux port built from the GPL-3.0 ShareX 22.5.0 source. It reuses the official ShareX Avalonia image editor for annotation and adds native Linux capture through the XDG Desktop Portal." />
+                                <TextBlock TextWrapping="Wrap" Classes="muted"
+                                           Text="Capture is only performed when you press a capture button or shortcut. Images stay local until you explicitly use Upload. Upload secrets are stored owner-only and are never logged." />
+                                <TextBlock TextWrapping="Wrap" Classes="muted"
+                                           Text="Not affiliated with the ShareX Team. Source code is licensed GPL-3.0-or-later; the full license is included with this distribution." />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="panel">
+                            <StackPanel Spacing="8">
+                                <TextBlock Classes="h2" Text="Scope in this build" />
+                                <TextBlock Classes="muted" TextWrapping="Wrap"
+                                           Text="Screenshots (region, window, fullscreen), the official ShareX image editor, clipboard copy, private local history, HTTPS uploaders, and optional GNOME global shortcuts." />
+                                <TextBlock Classes="muted" TextWrapping="Wrap"
+                                           Text="Screen recording, GIF capture, OCR, scrolling capture and the photo/pixel editors are not part of this Linux build." />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Panel>
+
+            <Border Grid.Row="1" Background="#0C0E13" BorderBrush="#1E242E" BorderThickness="0,1,0,0" Padding="30,10">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <ProgressBar x:Name="BusyBar" IsIndeterminate="True" Width="90" Height="4" IsVisible="False" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" x:Name="StatusText" Classes="muted" Margin="12,0" Text="Ready." VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="2" Classes="muted" x:Name="StatusRightText" Text="" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

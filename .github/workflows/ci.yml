@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Restore
+        run: dotnet restore src/ShareX.Linux/ShareX.Linux.csproj
+      - name: Build (warnings as errors)
+        run: dotnet build src/ShareX.Linux/ShareX.Linux.csproj -c Release --nologo -warnaserror
+      - name: Format check
+        run: dotnet format src/ShareX.Linux.Core/ShareX.Linux.Core.csproj --verify-no-changes --severity warn
+      - name: Test
+        run: dotnet test tests/ShareX.Linux.Core.Tests/ShareX.Linux.Core.Tests.csproj -c Release --nologo
+      - name: Dependency audit
+        run: dotnet list src/ShareX.Linux/ShareX.Linux.csproj package --vulnerable --include-transitive
+      - name: Install bun metadata
+        run: bun install --frozen-lockfile

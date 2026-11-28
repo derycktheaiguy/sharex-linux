@@ -1,0 +1,15 @@
+{
+  "name": "sharex-linux",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Deterministic build/test entry points for the ShareX Linux AppImage (the app itself is .NET).",
+  "scripts": {
+    "typecheck": "dotnet build src/ShareX.Linux.Core/ShareX.Linux.Core.csproj -c Release --nologo -warnaserror",
+    "lint": "dotnet format src/ShareX.Linux.Core/ShareX.Linux.Core.csproj --verify-no-changes --severity warn --verbosity minimal",
+    "test": "dotnet test tests/ShareX.Linux.Core.Tests/ShareX.Linux.Core.Tests.csproj -c Release --nologo",
+    "build": "dotnet build src/ShareX.Linux/ShareX.Linux.csproj -c Release --nologo -warnaserror"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

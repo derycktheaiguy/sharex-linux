@@ -1,0 +1,20 @@
+ShareX Linux 1.0.0 — source and license
+
+This AppImage contains a GPL-3.0-later binary built from the source tree distributed
+alongside it. The complete corresponding source code, including the vendored
+ShareX.Avalonia, ShareX.ImageEditor and ShareX.Icons projects from ShareX 22.5.0,
+is present in the parent project directory (sharex-linux/) and in the source archive
+provided with this build.
+
+Upstream ShareX: https://github.com/ShareX/ShareX (GPL-3.0)
+Upstream release: 22.5.0
+License text: /usr/share/doc/sharex-linux/LICENSE inside this AppImage.
+
+Third-party components:
+- Avalonia UI (MIT)
+- SkiaSharp / Skia (BSD-3-Clause)
+- Tmds.DBus (MIT)
+- .NET runtime (MIT)
+- ShareX.Avalonia, ShareX.ImageEditor, ShareX.Icons (GPL-3.0)
+
+ShareX Linux is not affiliated with or endorsed by the ShareX Team.

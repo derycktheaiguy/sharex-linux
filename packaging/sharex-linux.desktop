@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=ShareX Linux
+GenericName=Screenshot Tool
+Comment=Capture, annotate and share screenshots
+Exec=ShareX.Linux %f
+TryExec=ShareX.Linux
+Icon=sharex-linux
+Terminal=false
+Categories=Graphics;Photography;
+MimeType=image/png;image/jpeg;image/webp;image/gif;image/bmp;
+Keywords=screenshot;capture;annotate;share;upload;region;
+StartupNotify=true
+StartupWMClass=ShareX.Linux

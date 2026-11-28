@@ -1,0 +1,6 @@
+#!/bin/sh
+# AppImage entry point. Resolve the mount point even when invoked through a symlink.
+set -eu
+HERE=$(dirname "$(readlink -f "$0")")
+export SHAREX_LINUX_APPDIR="$HERE"
+exec "$HERE/usr/bin/ShareX.Linux" "$@"
