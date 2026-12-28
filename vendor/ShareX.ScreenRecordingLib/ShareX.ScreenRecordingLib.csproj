@@ -5,17 +5,24 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Description>Windows-native GPU screen recording and WASAPI audio capture</Description>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <Description>Screen recording through ffmpeg, GStreamer and the desktop portal</Description>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Vortice.Direct3D11" />
-    <PackageReference Include="Vortice.MediaFoundation" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="Tmds.DBus" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ShareX.HelpersLib\ShareX.HelpersLib.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- WinRT capture is replaced by ScreenRecorder.Linux.cs -->
+    <!-- Direct3D, Media Foundation and WASAPI code is replaced by Linux/*.cs -->
     <Compile Remove="Video\**\*.cs;Encoding\**\*.cs;Audio\**\*.cs;Native\**\*.cs" />
+    <Compile Remove="ScreenRecorder.cs;AudioCaptureDevices.cs;CameraCaptureDevices.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ShareX.ScreenRecording.Tests" />
+    <!-- Tmds.DBus emits proxies for the internal portal interfaces into this dynamic assembly. -->
+    <InternalsVisibleTo Include="Tmds.DBus.Emit" />
   </ItemGroup>
 </Project>

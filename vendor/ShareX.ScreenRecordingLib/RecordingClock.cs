@@ -36,6 +36,8 @@ internal sealed class RecordingClock
 
     public static long Now => (long)((Int128)Stopwatch.GetTimestamp() * TimeSpan.TicksPerSecond / Stopwatch.Frequency);
     public bool IsPaused { get { lock (sync) return paused; } }
+    /// <summary>When the current pause began.</summary>
+    public long PausedAt { get { lock (sync) return pauseStarted; } }
     public long Elapsed { get { lock (sync) return stopped ? stoppedElapsed : started ? (paused ? pauseStarted : Now) - origin - pausedTime : 0; } }
 
     public void Start(long timestamp)
@@ -51,13 +53,16 @@ internal sealed class RecordingClock
         }
     }
 
-    public void Resume()
+    public void Resume() => Resume(Now);
+
+    /// <summary>Resumes from the moment the first new frame was captured, which can precede its notification.</summary>
+    public void Resume(long timestamp)
     {
         lock (sync)
         {
             if (paused && !stopped)
             {
-                segmentStart = Now;
+                segmentStart = Math.Max(pauseStarted, Math.Min(timestamp, Now));
                 pausedTime += segmentStart - pauseStarted;
                 paused = false;
             }
@@ -84,4 +89,4 @@ internal sealed class RecordingClock
             return started && !paused && !stopped && timestamp >= segmentStart;
         }
     }
-}
+}
