@@ -339,7 +339,7 @@ namespace ShareX.HelpersLib
                 string className = windowInfo.ClassName;
                 string[] ignoreList = new string[] { "Progman", "WorkerW" };
 
-                if (ignoreList.All(ignore => !className.Equals(ignore, StringComparison.OrdinalIgnoreCase)))
+                if (ignoreList.All(ignore => !string.Equals(className, ignore, StringComparison.OrdinalIgnoreCase)))
                 {
                     Rectangle windowRectangle = windowInfo.Rectangle;
                     Rectangle monitorRectangle = DesktopScreen.FromRectangle(windowRectangle).Bounds;

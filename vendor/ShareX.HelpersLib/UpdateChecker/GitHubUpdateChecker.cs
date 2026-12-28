@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -150,7 +150,11 @@ namespace ShareX.HelpersLib
 
                 GitHubAsset asset = null;
 
-                if (isPortable)
+                if (!OperatingSystem.IsWindows())
+                {
+                    asset = FindAsset(release, "x86_64.AppImage");
+                }
+                else if (isPortable)
                 {
                     if (RuntimeInformation.OSArchitecture == Architecture.Arm64)
                     {

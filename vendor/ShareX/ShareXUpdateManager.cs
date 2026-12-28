@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -33,6 +33,17 @@ namespace ShareX
 
         public override GitHubUpdateChecker CreateUpdateChecker()
         {
+            if (!System.OperatingSystem.IsWindows())
+            {
+                // Upstream releases are Windows installers. Linux builds are published by the port, and open in the browser.
+                return new GitHubUpdateChecker("derycktheaiguy", "sharex-linux")
+                {
+                    IsPortable = true,
+                    IncludePreRelease = UpdateChannel == UpdateChannel.PreRelease,
+                    IgnoreRevision = true
+                };
+            }
+
             return new GitHubUpdateChecker("ShareX", "ShareX")
             {
                 IsPortable = StartupOptions.Portable,

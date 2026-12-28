@@ -1,0 +1,11 @@
+<Project>
+  <!-- MSBuild only finds this exact casing on Linux; upstream's file is Directory.build.props. -->
+  <PropertyGroup>
+    <Company>ShareX Team</Company>
+    <Product>ShareX</Product>
+    <Copyright>Copyright (c) 2007-2026 ShareX Team</Copyright>
+    <Version>22.5.0</Version>
+    <EmbeddedResourceUseDependentUponConvention>true</EmbeddedResourceUseDependentUponConvention>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>

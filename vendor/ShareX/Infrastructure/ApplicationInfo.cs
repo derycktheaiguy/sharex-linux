@@ -61,7 +61,7 @@ internal static class ApplicationInfo
             versionText.Append(version.Major).Append('.').Append(version.Minor);
             if (version.Build > 0 || version.Revision > 0) versionText.Append('.').Append(version.Build);
             if (version.Revision > 0) versionText.Append('.').Append(version.Revision);
-            if (Dev) versionText.Append(" Dev");
+            versionText.Append(OperatingSystem.IsWindows() ? (Dev ? " Dev" : "") : " Linux");
             if (StartupOptions.Portable) versionText.Append(" Portable");
             return versionText.ToString();
         }
