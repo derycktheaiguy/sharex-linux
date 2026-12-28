@@ -61,8 +61,9 @@ public static class InspectWindowService
     private const uint GA_ROOT = 2;
     private static readonly string[] IgnoredClasses = ["Progman", "Button"];
 
-    public static IntPtr GetWindowAtPoint(int x, int y, bool topLevel)
+    public static IntPtr GetWindowAtPoint(int x, int y, bool topLevel, IReadOnlyCollection<IntPtr>? ignoredHandles = null)
     {
+        if (!OperatingSystem.IsWindows()) return X11Windows.FromPoint(x, y, topLevel, ignoredHandles);
         IntPtr handle = WindowFromPoint(new POINT(x, y));
         return topLevel && handle != IntPtr.Zero ? GetAncestor(handle, GA_ROOT) : handle;
     }
@@ -128,6 +129,16 @@ public static class InspectWindowService
     {
         try
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                using SKBitmap? linuxIcon = X11Windows.GetIcon(window.Handle);
+                if (linuxIcon == null) return null;
+                using MemoryStream png = new();
+                linuxIcon.Save(png, ImageFormat.Png);
+                png.Position = 0;
+                return new AvaloniaBitmap(png);
+            }
+
             using System.Drawing.Icon? icon = window.Icon;
             if (icon == null || icon.Width <= 0 || icon.Height <= 0)
             {

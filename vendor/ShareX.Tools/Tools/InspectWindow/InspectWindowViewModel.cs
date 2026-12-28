@@ -89,6 +89,11 @@ public sealed partial class InspectWindowViewModel : ViewModelBase, IDisposable
     {
         if (handle == IntPtr.Zero || handle == _ignoredWindowHandle)
         {
+            if (!OperatingSystem.IsWindows() && handle == IntPtr.Zero)
+            {
+                ClearSelection();
+                SelectedSubtitle = LinuxStrings.NoTarget;
+            }
             return;
         }
 

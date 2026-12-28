@@ -51,7 +51,7 @@ public sealed class MouseHighlighterWindow : Window
         RequestedThemeVariant = ThemeManager.GetCurrentTheme();
         this.Bind(BackgroundProperty, new DynamicResourceExtension("ShareX.Brush.Background.Main"));
         StackPanel panel = new() { Spacing = 14, Margin = new Thickness(20) };
-        _toggle = new Button();
+        _toggle = new Button { IsEnabled = !LinuxStrings.ShowWaylandNotice };
         _toggle.Click += (_, _) => Toggle();
         panel.Children.Add(_toggle);
         panel.Children.Add(CreateRecordingTip());

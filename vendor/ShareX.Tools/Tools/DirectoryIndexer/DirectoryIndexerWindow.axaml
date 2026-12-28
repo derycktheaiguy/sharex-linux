@@ -165,7 +165,7 @@
                                          AcceptsReturn="True"
                                          TextWrapping="NoWrap"
                                          VerticalContentAlignment="Top"
-                                         FontFamily="Consolas"
+                                         FontFamily="Consolas,DejaVu Sans Mono,Ubuntu Sans Mono,Noto Sans Mono,monospace"
                                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                          ScrollViewer.VerticalScrollBarVisibility="Auto"/>
 

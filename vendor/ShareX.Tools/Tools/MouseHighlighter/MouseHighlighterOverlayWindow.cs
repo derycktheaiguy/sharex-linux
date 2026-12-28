@@ -50,13 +50,19 @@ internal sealed class MouseHighlighterOverlayWindow : IDisposable
     {
         _service = service;
         _screenBounds = new Rectangle(bounds.X, bounds.Y, bounds.Width, bounds.Height);
+        if (!OperatingSystem.IsWindows())
+        {
+            _linuxWindow = new X11Overlay("ShareX - Mouse highlighter overlay");
+            return;
+        }
         _window = new WindowsNativeWindow("ShareX - Mouse highlighter overlay", new Rectangle(bounds.X, bounds.Y, 1, 1),
             WindowStyles.WS_EX_LAYERED | WindowStyles.WS_EX_TRANSPARENT | WindowStyles.WS_EX_TOOLWINDOW | WindowStyles.WS_EX_NOACTIVATE);
         _window.MessageReceived += OnNativeMessage;
     }
 
-    private readonly WindowsNativeWindow _window;
-    private IntPtr Handle => _window.Handle;
+    private readonly WindowsNativeWindow? _window;
+    private readonly X11Overlay? _linuxWindow;
+    private IntPtr Handle => _window!.Handle;
 
     public void Refresh()
     {
@@ -64,7 +70,8 @@ internal sealed class MouseHighlighterOverlayWindow : IDisposable
         Rectangle bounds = GetEffectBounds(options);
         if (bounds.Width <= 0 || bounds.Height <= 0)
         {
-            if (_visible) NativeMethods.ShowWindow(Handle, 0); // SW_HIDE
+            if (_linuxWindow != null) _linuxWindow.Hide();
+            else if (_visible) NativeMethods.ShowWindow(Handle, 0); // SW_HIDE
             _visible = false;
             return;
         }
@@ -77,6 +84,11 @@ internal sealed class MouseHighlighterOverlayWindow : IDisposable
         Draw(canvas, options);
         canvas.Restore();
         canvas.Flush();
+        if (_linuxWindow != null)
+        {
+            _linuxWindow.Show(bounds);
+            return;
+        }
 
         POINT destination = new(bounds.X, bounds.Y);
         POINT source = new(0, 0);
@@ -187,6 +199,11 @@ internal sealed class MouseHighlighterOverlayWindow : IDisposable
         // Reuse capacity as a ripple grows instead of allocating every frame.
         _bufferWidth = (width + 63) / 64 * 64;
         _bufferHeight = (height + 63) / 64 * 64;
+        if (_linuxWindow != null)
+        {
+            _surface = CreateSurface(_linuxWindow.Allocate(_bufferWidth, _bufferHeight));
+            return;
+        }
         _dc = NativeMethods.CreateCompatibleDC(IntPtr.Zero);
         BITMAPINFOHEADER info = new(_bufferWidth, _bufferHeight, 32) { biHeight = -_bufferHeight };
         _bitmap = NativeMethods.CreateDIBSection(_dc, ref info, 0, out IntPtr pixels, IntPtr.Zero, 0);
@@ -196,9 +213,12 @@ internal sealed class MouseHighlighterOverlayWindow : IDisposable
             throw new InvalidOperationException("Could not allocate the mouse highlighter bitmap.");
         }
         _previousBitmap = NativeMethods.SelectObject(_dc, _bitmap);
-        _surface = SKSurface.Create(new SKImageInfo(_bufferWidth, _bufferHeight, SKColorType.Bgra8888, SKAlphaType.Premul), pixels, _bufferWidth * 4)
-            ?? throw new InvalidOperationException("Could not create the mouse highlighter surface.");
+        _surface = CreateSurface(pixels);
     }
+
+    private SKSurface CreateSurface(IntPtr pixels) =>
+        SKSurface.Create(new SKImageInfo(_bufferWidth, _bufferHeight, SKColorType.Bgra8888, SKAlphaType.Premul), pixels, _bufferWidth * 4)
+            ?? throw new InvalidOperationException("Could not create the mouse highlighter surface.");
 
     private void ReleaseBuffer()
     {
@@ -219,7 +239,8 @@ internal sealed class MouseHighlighterOverlayWindow : IDisposable
     public void Dispose()
     {
         ReleaseBuffer();
-        _window.Dispose();
+        _window?.Dispose();
+        _linuxWindow?.Dispose();
     }
 
     [DllImport("user32.dll", SetLastError = true)]

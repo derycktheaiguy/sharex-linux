@@ -97,7 +97,7 @@ internal sealed class VideoTrimmerService(string ffmpegPath)
     {
         token.ThrowIfCancellationRequested();
         using Process process = new();
-        process.StartInfo = new ProcessStartInfo(FFmpegPath)
+        process.StartInfo = new ProcessStartInfo(OperatingSystem.IsWindows() ? FFmpegPath : LinuxFFmpeg.Require(FFmpegPath))
         {
             UseShellExecute = false,
             CreateNoWindow = true,

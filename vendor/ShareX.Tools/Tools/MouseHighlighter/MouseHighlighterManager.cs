@@ -106,6 +106,12 @@ public static class MouseHighlighterManager
     public static async Task<IDisposable> BeginRecordingAsync(MouseHighlighterOptions options)
     {
         AvaloniaBootstrapper.EnsureInitialized();
+        if (LinuxStrings.ShowWaylandNotice)
+        {
+            // The settings page explains this. A missing effect must not cancel the recording.
+            ToolsDiagnostics.ReportWarning(nameof(MouseHighlighterManager), LinuxStrings.HighlighterOnWayland, null);
+            return new RecordingSession(options);
+        }
         return await Dispatcher.UIThread.InvokeAsync(() =>
         {
             if (_shutdown) throw new InvalidOperationException("ShareX is closing.");

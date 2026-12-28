@@ -82,12 +82,14 @@ public partial class InspectWindowWindow : Window
 
     private void CompletePicking(PixelPoint point, bool selectTopLevelWindow)
     {
+        // X11 hides windows asynchronously, so the overlays can still be listed below.
+        IntPtr[] overlays = _pickerOverlays.Select(x => x.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero).ToArray();
         foreach (InspectWindowPickerOverlay overlay in _pickerOverlays)
         {
             overlay.Hide();
         }
 
-        IntPtr handle = InspectWindowService.GetWindowAtPoint(point.X, point.Y, selectTopLevelWindow);
+        IntPtr handle = InspectWindowService.GetWindowAtPoint(point.X, point.Y, selectTopLevelWindow, overlays);
         ClosePickerOverlays();
         Show();
         Activate();

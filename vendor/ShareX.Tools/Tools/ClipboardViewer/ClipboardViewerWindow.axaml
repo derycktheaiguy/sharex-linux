@@ -23,7 +23,7 @@
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         </Style>
         <Style Selector="TextBox.preview-text">
-            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontFamily" Value="Consolas,DejaVu Sans Mono,Ubuntu Sans Mono,Noto Sans Mono,monospace"/>
             <Setter Property="FontWeight" Value="Normal"/>
             <Setter Property="Padding" Value="12"/>
             <Setter Property="VerticalContentAlignment" Value="Top"/>

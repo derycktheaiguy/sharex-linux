@@ -73,6 +73,8 @@ public partial class VideoPlayerWindow : Window
         _controlsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _controlsTimer.Tick += (_, _) => UpdateControls();
         _viewport.SizeChanged += (_, _) => PositionControls();
+        // Wayland hides the global pointer position that UpdateControls polls. The Linux player receives pointer events itself.
+        if (!OperatingSystem.IsWindows()) _viewport.PointerMoved += (_, _) => ShowControls();
         Activated += (_, _) => ShowControls();
         Deactivated += (_, _) => UpdateControls();
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
