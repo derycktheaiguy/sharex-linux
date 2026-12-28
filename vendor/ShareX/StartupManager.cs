@@ -47,7 +47,7 @@ namespace ShareX
 #if STEAM
                 return FileHelpers.GetAbsolutePath("../ShareX_Launcher.exe");
 #else
-                return Environment.ProcessPath;
+                return DesktopIntegration.ExecutablePath;
 #endif
             }
         }
@@ -61,7 +61,7 @@ namespace ShareX
 #else
                 if (ShortcutHelpers.CheckShortcut(Environment.SpecialFolder.Startup, "ShareX", StartupTargetPath))
                 {
-                    if (Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder",
+                    if (OperatingSystem.IsWindows() && Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder",
                         "ShareX.lnk", null) is byte[] status && status.Length > 0 && status[0] == 3)
                     {
                         return StartupState.DisabledByUser;

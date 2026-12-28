@@ -124,21 +124,7 @@ internal static class DisplayDiagnosticsCollector
         AppendOverlayWindows(report, findings, monitors);
         AppendCaptureSettings(report);
 
-        StringBuilder findingsText = new();
-        findingsText.AppendLine("Findings");
-        if (findings.Count == 0)
-        {
-            findingsText.AppendLine("  - Nothing unusual detected.");
-        }
-        else
-        {
-            foreach (string finding in findings)
-            {
-                findingsText.Append("  - ").AppendLine(finding);
-            }
-        }
-        findingsText.AppendLine();
-        report.Insert(findingsInsertIndex, findingsText.ToString());
+        InsertFindings(report, findingsInsertIndex, findings);
 
         return new DisplayDiagnosticsResult
         {
@@ -156,6 +142,25 @@ internal static class DisplayDiagnosticsCollector
             CursorPosition = cursor,
             Text = report.ToString().TrimEnd() + Environment.NewLine
         };
+    }
+
+    private static void InsertFindings(StringBuilder report, int index, List<string> findings)
+    {
+        StringBuilder findingsText = new();
+        findingsText.AppendLine("Findings");
+        if (findings.Count == 0)
+        {
+            findingsText.AppendLine("  - Nothing unusual detected.");
+        }
+        else
+        {
+            foreach (string finding in findings)
+            {
+                findingsText.Append("  - ").AppendLine(finding);
+            }
+        }
+        findingsText.AppendLine();
+        report.Insert(index, findingsText.ToString());
     }
 
     private static List<MonitorData> CollectMonitors(Window owner)
@@ -784,10 +789,13 @@ internal static class DisplayDiagnosticsCollector
     private static DisplayDiagnosticsResult CollectAvaloniaOnly(Window owner)
     {
         StringBuilder report = new();
+        List<string> findings = [];
         AppendHeader(report);
+        int findingsInsertIndex = report.Length;
         AppendApplication(report);
 
         Section(report, "Operating system");
+        Line(report, "Name", Helpers.GetOperatingSystemProductName(true));
         Line(report, "Description", RuntimeInformation.OSDescription);
         Line(report, "Session", Environment.GetEnvironmentVariable("XDG_SESSION_TYPE") ?? "Unknown");
         Line(report, "Desktop", Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "Unknown");
@@ -819,7 +827,41 @@ internal static class DisplayDiagnosticsCollector
             number++;
         }
 
-        return new DisplayDiagnosticsResult { Monitors = monitors, Text = report.ToString().TrimEnd() + Environment.NewLine };
+        Rectangle desktop = Combine(monitors.Select(x => x.Bounds));
+        Rectangle capture = CaptureHelpers.GetScreenBounds();
+        Point cursor = CaptureHelpers.GetCursorPosition();
+
+        Section(report, "Virtual screen");
+        Line(report, "Monitor bounds combined", Format(desktop));
+        Line(report, "ShareX capture bounds", Format(capture));
+        Line(report, "Cursor position", $"{cursor.X}, {cursor.Y}");
+        report.AppendLine();
+        AppendCaptureSettings(report);
+
+        if (desktop != capture)
+        {
+            findings.Add($"The desktop bounds disagree: monitors {Format(desktop)}, ShareX {Format(capture)}.");
+        }
+
+        if (monitors.Select(x => x.ScalePercent).Distinct().Count() > 1)
+        {
+            findings.Add("Monitors use different scaling, which can shift region captures.");
+        }
+
+        if (string.Equals(Environment.GetEnvironmentVariable("XDG_SESSION_TYPE"), "wayland", StringComparison.OrdinalIgnoreCase))
+        {
+            findings.Add("This is a Wayland session. X11 only reports the cursor and windows that belong to XWayland applications.");
+        }
+
+        InsertFindings(report, findingsInsertIndex, findings);
+
+        return new DisplayDiagnosticsResult
+        {
+            Monitors = monitors,
+            Findings = findings,
+            CursorPosition = cursor,
+            Text = report.ToString().TrimEnd() + Environment.NewLine
+        };
     }
 
     private static string FindMonitorNumber(List<MonitorData> monitors, Rectangle bounds)

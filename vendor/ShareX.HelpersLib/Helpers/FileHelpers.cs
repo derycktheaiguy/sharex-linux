@@ -89,7 +89,7 @@ namespace ShareX.HelpersLib
         {
             if (!string.IsNullOrEmpty(filePath))
             {
-                int pos = filePath.LastIndexOf('\\');
+                int pos = OperatingSystem.IsWindows() ? filePath.LastIndexOf('\\') : -1;
 
                 if (pos < 0)
                 {
@@ -257,6 +257,13 @@ namespace ShareX.HelpersLib
             {
                 try
                 {
+                    if (!OperatingSystem.IsWindows())
+                    {
+                        DesktopIntegration.Open(filePath);
+                        DebugHelper.WriteLine("File opened: " + filePath);
+                        return true;
+                    }
+
                     using (Process process = new Process())
                     {
                         ProcessStartInfo psi = new ProcessStartInfo()
@@ -291,13 +298,20 @@ namespace ShareX.HelpersLib
         {
             if (!string.IsNullOrEmpty(folderPath) && Directory.Exists(folderPath))
             {
-                if (!folderPath.EndsWith(@"\"))
+                if (OperatingSystem.IsWindows() && !folderPath.EndsWith(@"\"))
                 {
                     folderPath += @"\";
                 }
 
                 try
                 {
+                    if (!OperatingSystem.IsWindows())
+                    {
+                        DesktopIntegration.Open(folderPath);
+                        DebugHelper.WriteLine("Folder opened: " + folderPath);
+                        return true;
+                    }
+
                     using (Process process = new Process())
                     {
                         ProcessStartInfo psi = new ProcessStartInfo()
@@ -409,7 +423,14 @@ namespace ShareX.HelpersLib
 
                     foreach (Environment.SpecialFolder specialFolder in Helpers.GetEnums<Environment.SpecialFolder>())
                     {
-                        path = path.Replace(Environment.GetFolderPath(specialFolder), $"%{specialFolder}%", StringComparison.OrdinalIgnoreCase);
+                        string folderPath = Environment.GetFolderPath(specialFolder);
+
+                        // Many special folders do not exist on Linux, and paths there are case sensitive.
+                        if (!string.IsNullOrEmpty(folderPath))
+                        {
+                            path = path.Replace(folderPath, $"%{specialFolder}%",
+                                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+                        }
                     }
                 }
                 catch (Exception e)
@@ -685,7 +706,11 @@ namespace ShareX.HelpersLib
             {
                 if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
                 {
-                    if (sendToRecycleBin)
+                    if (sendToRecycleBin && !OperatingSystem.IsWindows())
+                    {
+                        DesktopIntegration.MoveToTrash(filePath);
+                    }
+                    else if (sendToRecycleBin)
                     {
                         FileSystem.DeleteFile(filePath, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
                     }

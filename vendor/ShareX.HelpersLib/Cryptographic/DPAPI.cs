@@ -50,7 +50,8 @@ namespace ShareX.HelpersLib
 
         public static string Encrypt(byte[] data, byte[] optionalEntropy = null, DataProtectionScope scope = DataProtectionScope.CurrentUser)
         {
-            byte[] encryptedData = ProtectedData.Protect(data, optionalEntropy, scope);
+            byte[] encryptedData = OperatingSystem.IsWindows() ? ProtectedData.Protect(data, optionalEntropy, scope) :
+                DesktopSecretStore.Protect(data, optionalEntropy);
             return Convert.ToBase64String(encryptedData);
         }
 
@@ -72,7 +73,8 @@ namespace ShareX.HelpersLib
 
         public static string Decrypt(byte[] encryptedData, byte[] optionalEntropy = null, DataProtectionScope scope = DataProtectionScope.CurrentUser)
         {
-            byte[] decryptedData = ProtectedData.Unprotect(encryptedData, optionalEntropy, scope);
+            byte[] decryptedData = OperatingSystem.IsWindows() ? ProtectedData.Unprotect(encryptedData, optionalEntropy, scope) :
+                DesktopSecretStore.Unprotect(encryptedData, optionalEntropy);
             return Encoding.UTF8.GetString(decryptedData);
         }
     }

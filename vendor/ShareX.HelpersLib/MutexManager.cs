@@ -24,6 +24,8 @@
 #endregion License Information (GPL v3)
 
 using System;
+using System.Diagnostics;
+using System.IO;
 using System.Threading;
 
 namespace ShareX.HelpersLib
@@ -33,6 +35,7 @@ namespace ShareX.HelpersLib
         public bool HasHandle { get; private set; }
 
         private Mutex mutex;
+        private FileStream lockFile;
 
         public MutexManager(string mutexName) : this(mutexName, Timeout.Infinite)
         {
@@ -40,6 +43,13 @@ namespace ShareX.HelpersLib
 
         public MutexManager(string mutexName, int timeout)
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                lockFile = AcquireLock(mutexName, timeout);
+                HasHandle = lockFile != null;
+                return;
+            }
+
             mutex = new Mutex(false, mutexName);
 
             try
@@ -52,10 +62,43 @@ namespace ShareX.HelpersLib
             }
         }
 
+        // Named mutexes on Linux are limited to one terminal session, so a file lock is used instead.
+        // The system releases it when the process ends. The file itself stays, because deleting it would allow two owners.
+        private static FileStream AcquireLock(string name, int timeout)
+        {
+            string path = DesktopIntegration.GetRuntimePath(name) + ".lock";
+            Stopwatch timer = Stopwatch.StartNew();
+
+            while (true)
+            {
+                try
+                {
+                    return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+                }
+                catch (IOException) when (File.Exists(path))
+                {
+                    if (timeout != Timeout.Infinite && timer.ElapsedMilliseconds >= timeout)
+                    {
+                        return null;
+                    }
+
+                    Thread.Sleep(50);
+                }
+            }
+        }
+
         public static bool IsRunning(string mutexName)
         {
             try
             {
+                if (!OperatingSystem.IsWindows())
+                {
+                    using (FileStream file = AcquireLock(mutexName, 0))
+                    {
+                        return file == null;
+                    }
+                }
+
                 using (Mutex mutex = new Mutex(false, mutexName, out bool createdNew))
                 {
                     return !createdNew;
@@ -70,6 +113,8 @@ namespace ShareX.HelpersLib
 
         public void Dispose()
         {
+            lockFile?.Dispose();
+
             if (mutex != null)
             {
                 if (HasHandle)

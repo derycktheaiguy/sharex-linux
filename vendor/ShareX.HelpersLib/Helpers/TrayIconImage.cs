@@ -102,10 +102,14 @@ public static class TrayIconImage
     private static System.Drawing.Color GetThemeIconColor()
     {
         return (OperatingSystem.IsWindows() ? IsLightTaskbarTheme() :
-            Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant == PlatformThemeVariant.Light) ?
+            !IsDarkPanelDesktop() && Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant == PlatformThemeVariant.Light) ?
             System.Drawing.Color.Black :
             System.Drawing.Color.White;
     }
+
+    // The GNOME top bar is dark in both the light and the dark style.
+    private static bool IsDarkPanelDesktop() =>
+        (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "").Contains("GNOME", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsLightTaskbarTheme()
     {

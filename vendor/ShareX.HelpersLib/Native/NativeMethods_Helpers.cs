@@ -494,6 +494,12 @@ namespace ShareX.HelpersLib
 
         public static void OpenFolderAndSelectFile(string filePath)
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                DesktopIntegration.RevealFile(filePath);
+                return;
+            }
+
             IntPtr pidl = ILCreateFromPathW(filePath);
 
             try
@@ -561,6 +567,9 @@ namespace ShareX.HelpersLib
 
         public static SkiaSharp.SKBitmap GetFileThumbnail(string filePath, Size thumbnailSize)
         {
+            // Callers fall back to decoding the file themselves.
+            if (!OperatingSystem.IsWindows()) return null;
+
             Guid guid = typeof(IShellItemImageFactory).GUID;
             IShellItemImageFactory imageFactory = null;
             IntPtr hbitmap = IntPtr.Zero;
@@ -588,6 +597,8 @@ namespace ShareX.HelpersLib
 
         public static float GetScreenScalingFactor()
         {
+            if (!OperatingSystem.IsWindows()) return 1f;
+
             float scalingFactor;
 
             IntPtr desktop = GetDC(IntPtr.Zero);

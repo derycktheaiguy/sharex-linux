@@ -24,13 +24,19 @@
 #endregion License Information (GPL v3)
 
 using Newtonsoft.Json.Serialization;
+using System;
+using System.Collections.Concurrent;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace ShareX.HelpersLib
 {
     public class DPAPIEncryptedStringValueProvider : IValueProvider
     {
         private const string encryptedTag = "$DPAPIEncrypted$";
+
+        // Secrets that could not be decrypted are written back unchanged, so a missing key does not erase them on the next save.
+        private static readonly ConditionalWeakTable<object, ConcurrentDictionary<string, string>> unreadableValues = new();
 
         private PropertyInfo targetProperty;
 
@@ -45,13 +51,24 @@ namespace ShareX.HelpersLib
 
             if (!string.IsNullOrEmpty(value))
             {
+                if (unreadableValues.TryGetValue(target, out ConcurrentDictionary<string, string> replaced))
+                {
+                    replaced.TryRemove(targetProperty.Name, out _);
+                }
+
                 try
                 {
                     value = encryptedTag + DPAPI.Encrypt(value);
                 }
-                catch
+                catch when (OperatingSystem.IsWindows())
                 {
+                    // Elsewhere the save fails instead of writing the secret in plain text.
                 }
+            }
+            else if (unreadableValues.TryGetValue(target, out ConcurrentDictionary<string, string> values) &&
+                values.TryGetValue(targetProperty.Name, out string encryptedValue))
+            {
+                return encryptedValue;
             }
 
             return value;
@@ -68,8 +85,15 @@ namespace ShareX.HelpersLib
                     string encryptedString = text.Substring(encryptedTag.Length);
                     text = DPAPI.Decrypt(encryptedString);
                 }
-                catch
+                catch (Exception e)
                 {
+                    DebugHelper.WriteException(e, $"Unable to decrypt {targetProperty.Name}.");
+
+                    if (!OperatingSystem.IsWindows())
+                    {
+                        unreadableValues.GetOrCreateValue(target)[targetProperty.Name] = text;
+                    }
+
                     text = null;
                 }
             }
