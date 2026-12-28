@@ -16,6 +16,6 @@ jobs:
         with:
           dotnet-version: 11.0.x
       - name: Install test tools
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libx11-6 libxext6 libxfixes3 libxtst6 libfontconfig1
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg desktop-file-utils libx11-6 libxext6 libxfixes3 libxtst6 libfontconfig1
       - name: Build and test
         run: scripts/ci.sh
