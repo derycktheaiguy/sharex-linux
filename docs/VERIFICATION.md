@@ -1,5 +1,8 @@
 # Verification record
 
+> This describes the earlier shell in `src/`, not the ShareX application in `vendor/`. For the current
+> status, see [PARITY.md](PARITY.md).
+
 Environment: Ubuntu 26.10, kernel 7.3.0-11, .NET SDK 11.0.100, Bun 1.4.5,
 Xvfb `:77` (1600×1000) for GUI checks, XDG sandbox directories for test state.
 

@@ -1,5 +1,8 @@
 # Security notes and threat model
 
+> This describes the earlier shell in `src/`, not the ShareX application in `vendor/`. For the current
+> status, see [PARITY.md](PARITY.md).
+
 ## Trust boundaries
 
 | Boundary | Design |
