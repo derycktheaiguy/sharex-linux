@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -47,7 +47,8 @@ namespace ShareX.HelpersLib
             {
                 using (Process process = Process)
                 {
-                    return process?.ProcessName;
+                    // X11 windows may not publish a process ID; the window class names the application.
+                    return process?.ProcessName ?? (OperatingSystem.IsWindows() ? null : ClassName);
                 }
             }
         }
