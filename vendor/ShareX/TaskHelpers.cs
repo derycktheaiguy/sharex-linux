@@ -794,6 +794,17 @@ namespace ShareX
                 taskSettings.ExternalPrograms = new List<ExternalProgram>();
             }
 
+            if (OperatingSystem.IsLinux())
+            {
+                AddExternalProgramFromRegistry(taskSettings, "GIMP", "gimp");
+                AddExternalProgramFromRegistry(taskSettings, "Krita", "krita");
+                AddExternalProgramFromRegistry(taskSettings, "Pinta", "pinta");
+                AddExternalProgramFromRegistry(taskSettings, "KolourPaint", "kolourpaint");
+                AddExternalProgramFromRegistry(taskSettings, "Drawing", "drawing");
+                AddExternalProgramFromRegistry(taskSettings, "Inkscape", "inkscape");
+                return;
+            }
+
             AddExternalProgramFromRegistry(taskSettings, "Paint", "mspaint.exe");
             AddExternalProgramFromRegistry(taskSettings, "Paint.NET", "PaintDotNet.exe");
             AddExternalProgramFromRegistry(taskSettings, "Adobe Photoshop", "Photoshop.exe");

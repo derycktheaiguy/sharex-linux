@@ -56,7 +56,15 @@ namespace ShareX.HelpersLib
 
         public string GetFullPath()
         {
-            return FileHelpers.ExpandFolderVariables(Path);
+            string path = FileHelpers.ExpandFolderVariables(Path);
+
+            // Linux programs are usually given by name, so find them in PATH.
+            if (OperatingSystem.IsLinux() && !string.IsNullOrEmpty(path) && !path.Contains('/'))
+            {
+                return DesktopIntegration.FindExecutable(path) ?? path;
+            }
+
+            return path;
         }
 
         public string Run(string inputPath)

@@ -24,7 +24,9 @@ All tests so far ran on X11 (Xvfb with Openbox). **Wayland is untested.**
 | Application, task, hotkey, destination and custom uploader settings | Opens | |
 | History, image history, stats | Tested | Show real captures |
 | Custom uploader | Tested | File upload to a local test server, received file identical |
-| Built-in upload services | Pending | None tested against the real service |
+| FTP upload | Tested | Local test server: folder created, received file identical, URL copied |
+| After-capture tasks | Tested | Save, thumbnail, custom action and upload in one run. Others not checked |
+| Other built-in upload services | Pending | None tested against the real service |
 | Command line | Tested | File upload and `-PrintScreen`, passed to the running app |
 | Encrypted uploader secrets | Tested | AES-256-GCM, key readable only by the user |
 | Single instance | Tested | |
@@ -38,7 +40,7 @@ All tests so far ran on X11 (Xvfb with Openbox). **Wayland is untested.**
 | GIF trimmer | Opens | |
 | Pin to screen, measure, ruler | Opens | |
 | Analyze image | Opens | Captures a region. The AI request needs an API key and is untested |
-| Image editor, photo editor, pixel editor | Opens | |
+| Image editor, photo editor, pixel editor | Tested | Drawing and saving a PNG checked in each. Other tools and formats not checked |
 | Image beautifier, effects, viewer, metadata, index folder | Opens | File picker shown |
 | Icon converter, combiner, comparer, converter, resizer, splitter, thumbnailer, watermark | Opens | |
 | GIF maker, video converter, video thumbnailer | Opens | Need `ffmpeg` |

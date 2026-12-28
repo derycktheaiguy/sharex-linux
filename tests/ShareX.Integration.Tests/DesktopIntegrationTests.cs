@@ -29,6 +29,24 @@ public class DesktopIntegrationTests : TemporaryDesktop
     }
 
     [Fact]
+    public void ActionsFindProgramsByName()
+    {
+        string program = Fake("convert-image", "/bin/cp \"$1\" \"$2\"");
+        string input = Path.Combine(Root, "a file.png");
+        File.WriteAllText(input, "image");
+        var action = new ExternalProgram("test", "convert-image") { Args = "\"$input\" \"$output\"", OutputExtension = "jpg" };
+
+        Assert.Equal(program, action.GetFullPath());
+        string output = Path.Combine(Root, "a file.jpg");
+        Assert.Equal(output, action.Run(input));
+        Assert.Equal("image", File.ReadAllText(output));
+        Assert.Equal([input, output], Log("convert-image"));
+
+        Assert.Null(new ExternalProgram("missing", "not-installed").Run(input));
+        Assert.Equal("/opt/app/tool", new ExternalProgram("path", "/opt/app/tool").GetFullPath());
+    }
+
+    [Fact]
     public void AdministratorOptionsWinOverUserOptions()
     {
         File.WriteAllText(Path.Combine(Folder("etc/ShareX"), "system.conf"), "DisableUpload=true\n");
