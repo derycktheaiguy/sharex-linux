@@ -13,8 +13,8 @@ the menus, settings, editors and tools match the Windows version.
 > ShareX Linux is not affiliated with or endorsed by the ShareX Team. Please report problems with
 > the Linux version here, not to the ShareX project.
 
-**Status: in development.** Capture, hotkeys and settings run on X11. Wayland and recording still
-need testing. See [docs/PARITY.md](docs/PARITY.md) for the status of each feature.
+**Status: in development.** Capture, recording, hotkeys and settings run on X11. Wayland still
+needs testing. See [docs/PARITY.md](docs/PARITY.md) for the status of each feature.
 
 ## Default hotkeys
 
