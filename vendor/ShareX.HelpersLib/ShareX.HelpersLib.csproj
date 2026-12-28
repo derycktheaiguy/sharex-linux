@@ -26,4 +26,8 @@
       <DependentUpon>Strings.resx</DependentUpon>
     </Compile>
   </ItemGroup>
+  <ItemGroup>
+    <!-- Win32 imports are replaced by Linux/NativeMethods.*.cs -->
+    <Compile Remove="Native\NativeMethods.cs" />
+  </ItemGroup>
 </Project>
