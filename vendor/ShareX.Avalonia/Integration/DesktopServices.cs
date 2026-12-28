@@ -102,8 +102,17 @@ public static class DesktopServices
 
     private static Screen? GetCursorScreen(Window window)
     {
-        if (!OperatingSystem.IsWindows() || !GetCursorPos(out NativePoint point)) return null;
-        return window.Screens.ScreenFromPoint(new PixelPoint(point.X, point.Y));
+        return GetCursorPosition() is { } point ? window.Screens.ScreenFromPoint(point) : null;
+    }
+
+    /// <summary>Reads the pointer outside Windows. Set by the application, which owns the X11 connection.</summary>
+    public static Func<PixelPoint?>? CursorPositionProvider { get; set; }
+
+    /// <summary>The pointer in physical desktop pixels, or null when the desktop does not expose it.</summary>
+    public static PixelPoint? GetCursorPosition()
+    {
+        if (!OperatingSystem.IsWindows()) return CursorPositionProvider?.Invoke();
+        return GetCursorPos(out NativePoint point) ? new PixelPoint(point.X, point.Y) : null;
     }
 
     [StructLayout(LayoutKind.Sequential)]

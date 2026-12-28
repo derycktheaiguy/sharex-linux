@@ -755,6 +755,16 @@ public partial class ScreenRecordWindow : Window, IDisposable
         int toolbarWidth = (int)Math.Ceiling(DisplayedToolbarWidth * _windowScaling);
         int toolbarHeight = (int)Math.Ceiling(ToolbarHeight * _windowScaling);
 
+        if (!OperatingSystem.IsWindows())
+        {
+            LinuxWindowShape.Set(handle,
+            [
+                .. LinuxWindowShape.Frame(new DrawingRectangle(_frameLeftPixels, frameTop, frameWidth, frameHeight), BorderPixels),
+                new DrawingRectangle(_toolbarLeftPixels, toolbarTop, toolbarWidth, toolbarHeight)
+            ]);
+            return;
+        }
+
         IntPtr windowRegion = CreateRectRgn(_frameLeftPixels, frameTop, _frameLeftPixels + frameWidth, frameTop + frameHeight);
         IntPtr apertureRegion = CreateRectRgn(
             _frameLeftPixels + BorderPixels,

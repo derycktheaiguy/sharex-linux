@@ -45,7 +45,12 @@ namespace ShareX.AvaloniaUI.Windows
         private const uint SrcCopy = 0x00CC0020;
         private const uint ClrInvalid = 0xFFFFFFFF;
 
+        /// <summary>Linux: captures the given desktop area. X11 and Wayland have no equivalent of reading a live screen DC.</summary>
+        public static Func<PixelRect, SkiaSharp.SKBitmap?>? DesktopCapture { get; set; }
+
         private readonly ScreenColorPickerOptions _options;
+        private SkiaSharp.SKBitmap? _desktop;
+        private PixelPoint _desktopOrigin;
         private readonly TaskCompletionSource<ScreenColorPickerResult?> _completionSource = new();
         private Border _pickerPreview = null!;
         private Border _colorPreview = null!;
@@ -89,15 +94,21 @@ namespace ShareX.AvaloniaUI.Windows
                     PixelFormat.Bgra8888,
                     AlphaFormat.Opaque);
                 _magnifierImage.Source = _magnifierBitmap;
-                InitializeMagnifierCapture();
+                if (OperatingSystem.IsWindows()) InitializeMagnifierCapture();
             }
 
             Loaded += OnLoaded;
         }
 
-        public Task<ScreenColorPickerResult?> PickAsync(Window? owner = null)
+        public async Task<ScreenColorPickerResult?> PickAsync(Window? owner = null)
         {
-            ConfigureOverlayBounds();
+            PixelRect overlayBounds = ConfigureOverlayBounds();
+
+            if (!OperatingSystem.IsWindows() && !await FreezeDesktopAsync(overlayBounds))
+            {
+                Close();
+                return null;
+            }
 
             if (owner != null)
             {
@@ -108,26 +119,73 @@ namespace ShareX.AvaloniaUI.Windows
                 Show();
             }
 
-            return _completionSource.Task;
+            return await _completionSource.Task;
+        }
+
+        /// <summary>Shows a still of the desktop under the picker, so it also works without a compositor. False when capture was declined.</summary>
+        private async Task<bool> FreezeDesktopAsync(PixelRect bounds)
+        {
+            if (DesktopCapture is not { } capture || bounds.Width <= 0) return false;
+
+            // The portal may wait for the user, so this must not block the UI thread.
+            _desktop = await Task.Run(() => capture(bounds));
+            if (_desktop == null) return false;
+
+            _desktopOrigin = bounds.Position;
+            Background = new ImageBrush(new Bitmap(PixelFormat.Bgra8888, AlphaFormat.Opaque, _desktop.GetPixels(),
+                new PixelSize(_desktop.Width, _desktop.Height), new Vector(96, 96), _desktop.RowBytes))
+            {
+                Stretch = Stretch.Fill
+            };
+            return true;
+        }
+
+        private unsafe bool TryReadDesktop(PixelPoint center, out Color color)
+        {
+            color = default;
+            int x = center.X - _desktopOrigin.X, y = center.Y - _desktopOrigin.Y;
+            if (_desktop == null || x < 0 || y < 0 || x >= _desktop.Width || y >= _desktop.Height) return false;
+
+            SkiaSharp.SKColor pixel = _desktop.GetPixel(x, y);
+            color = Color.FromRgb(pixel.Red, pixel.Green, pixel.Blue);
+
+            if (_magnifierBitmap != null)
+            {
+                int radius = MagnifierPixelCount / 2;
+                using (ILockedFramebuffer framebuffer = _magnifierBitmap.Lock())
+                {
+                    for (int row = 0; row < MagnifierPixelCount; row++)
+                    {
+                        uint* target = (uint*)((byte*)framebuffer.Address + row * framebuffer.RowBytes);
+                        for (int column = 0; column < MagnifierPixelCount; column++)
+                        {
+                            int sx = x - radius + column, sy = y - radius + row;
+                            bool inside = sx >= 0 && sy >= 0 && sx < _desktop.Width && sy < _desktop.Height;
+                            target[column] = inside ? (uint)_desktop.GetPixel(sx, sy) : 0xFF000000;
+                        }
+                    }
+                }
+                _magnifierImage.InvalidateVisual();
+            }
+            return true;
         }
 
         protected override void OnClosed(EventArgs e)
         {
             _completionSource.TrySetResult(null);
             DisposeMagnifierCapture();
+            _desktop?.Dispose();
+            _desktop = null;
             base.OnClosed(e);
         }
 
         private void OnLoaded(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
         {
-            if (!OperatingSystem.IsWindows())
-            {
-                Complete(null);
-                return;
-            }
-
             Activate();
             Focus();
+
+            // Elsewhere the first pointer event positions the preview.
+            if (!OperatingSystem.IsWindows()) return;
 
             if (GetCursorPos(out NativePoint cursorPosition))
             {
@@ -200,12 +258,12 @@ namespace ShareX.AvaloniaUI.Windows
             }
         }
 
-        private void ConfigureOverlayBounds()
+        private PixelRect ConfigureOverlayBounds()
         {
             var screens = Screens.All;
             if (screens.Count == 0)
             {
-                return;
+                return default;
             }
 
             int left = screens.Min(screen => screen.Bounds.X);
@@ -219,15 +277,17 @@ namespace ShareX.AvaloniaUI.Windows
             Width = (right - left) / scaling;
             Height = (bottom - top) / scaling;
             Cursor = CursorAssetLoader.GetCrosshairCursor(scaling);
+            return new PixelRect(left, top, right - left, bottom - top);
         }
 
         private void UpdatePicker(PixelPoint screenPoint, Point clientPoint)
         {
             Color color = default;
-            bool colorRead = _magnifierBitmap != null &&
-                TryUpdateMagnifier(screenPoint, _magnifierBitmap, out color);
+            bool colorRead = OperatingSystem.IsWindows()
+                ? _magnifierBitmap != null && TryUpdateMagnifier(screenPoint, _magnifierBitmap, out color)
+                : TryReadDesktop(screenPoint, out color);
 
-            if (!colorRead)
+            if (!colorRead && OperatingSystem.IsWindows())
             {
                 colorRead = TryGetScreenColor(screenPoint, out color);
             }

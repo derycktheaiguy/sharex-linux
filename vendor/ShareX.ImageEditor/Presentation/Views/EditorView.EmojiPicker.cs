@@ -40,7 +40,7 @@ namespace ShareX.ImageEditor.Presentation.Views
             ResetModalContentPosition();
 
             // Pick the monitor once, so browsing emojis does not make the panel chase the cursor.
-            if (OperatingSystem.IsWindows() && GetCursorPos(out NativePoint cursorPosition))
+            if (ShareX.AvaloniaUI.Integration.DesktopServices.GetCursorPosition() is { } cursorPosition)
             {
                 _emojiPickerScreen = TopLevel.GetTopLevel(this)?.Screens?.ScreenFromPoint(
                     new PixelPoint(cursorPosition.X, cursorPosition.Y));

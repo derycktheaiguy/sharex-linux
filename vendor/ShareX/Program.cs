@@ -121,6 +121,9 @@ internal static class Program
     private static async Task StartApplicationAsync()
     {
         ImageEditorIntegration.Initialize();
+        ShareX.AvaloniaUI.Windows.ScreenColorPickerWindow.DesktopCapture = area =>
+            LinuxScreen.Capture(new System.Drawing.Rectangle(area.X, area.Y, area.Width, area.Height));
+        DesktopServices.CursorPositionProvider = () => NativeMethods.GetCursorPos(out POINT point) ? new Avalonia.PixelPoint(point.X, point.Y) : null;
 
         if (ApplicationState.Settings.ShowStartScreen && !StartupOptions.Sandbox)
         {

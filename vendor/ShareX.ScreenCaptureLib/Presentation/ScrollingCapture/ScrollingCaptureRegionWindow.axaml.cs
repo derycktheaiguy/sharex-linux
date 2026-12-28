@@ -112,6 +112,12 @@ public partial class ScrollingCaptureRegionWindow : Window
             return;
         }
 
+        if (!OperatingSystem.IsWindows())
+        {
+            LinuxWindowShape.Set(handle, LinuxWindowShape.Frame(new DrawingRectangle(0, 0, _frameWidth, _frameHeight), BorderPixels), clickThrough: true);
+            return;
+        }
+
         IntPtr frameRegion = CreateRectRgn(0, 0, _frameWidth, _frameHeight);
         IntPtr apertureRegion = CreateRectRgn(
             BorderPixels,

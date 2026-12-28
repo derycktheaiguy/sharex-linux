@@ -419,7 +419,7 @@ namespace ShareX.ImageEditor.Presentation.Views
         private Point? GetCursorScreenCenterInView()
         {
             TopLevel? topLevel = TopLevel.GetTopLevel(this);
-            if (topLevel == null || !GetCursorPos(out NativePoint cursorPosition))
+            if (topLevel == null || ShareX.AvaloniaUI.Integration.DesktopServices.GetCursorPosition() is not { } cursorPosition)
             {
                 return null;
             }
@@ -444,7 +444,7 @@ namespace ShareX.ImageEditor.Presentation.Views
         private Point? GetCursorScreenCenter(Visual relativeTo)
         {
             TopLevel? topLevel = TopLevel.GetTopLevel(this);
-            if (topLevel == null || !GetCursorPos(out NativePoint cursorPosition))
+            if (topLevel == null || ShareX.AvaloniaUI.Integration.DesktopServices.GetCursorPosition() is not { } cursorPosition)
             {
                 return null;
             }
@@ -462,16 +462,5 @@ namespace ShareX.ImageEditor.Presentation.Views
                 screen.Bounds.Y + screen.Bounds.Height / 2);
             return topLevel.TranslatePoint(topLevel.PointToClient(screenCenter), relativeTo);
         }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct NativePoint
-        {
-            public int X;
-            public int Y;
-        }
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool GetCursorPos(out NativePoint point);
     }
 }
