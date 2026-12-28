@@ -153,6 +153,15 @@ public partial class AboutWindow : Window
                 Link("Jaex", Links.Jaex),
                 Link("McoreD", Links.McoreD)
             ]),
+            // Proper names, shown the same in every language. This is an unofficial port of the ShareX Team's work.
+            .. OperatingSystem.IsWindows() ? Array.Empty<AboutSection>() :
+            [
+                new AboutSection("ShareX Linux (unofficial port)",
+                [
+                    Link("derycktheaiguy", "https://github.com/derycktheaiguy/sharex-linux"),
+                    Link("Claude (AI assistance)", "https://claude.com")
+                ])
+            ],
             new AboutSection(Strings.AboutWindow_Links,
             [
                 Link(Strings.AboutWindow_Website, Links.Website),

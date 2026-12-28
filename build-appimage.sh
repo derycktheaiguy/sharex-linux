@@ -5,14 +5,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 export PATH="$HOME/.dotnet:$PATH"
-VERSION="1.0.0"
+VERSION="2.0.0"
 ARCH="x86_64"
 OUT="build/ShareX-Linux-${VERSION}-${ARCH}.AppImage"
 APPIMAGETOOL="${APPIMAGETOOL:-appimagetool}"
 
 echo "==> publish self-contained linux-x64"
 rm -rf build/publish
-dotnet publish src/ShareX.Linux/ShareX.Linux.csproj \
+dotnet publish vendor/ShareX/ShareX.csproj \
   -c Release -r linux-x64 --self-contained true \
   -p:PublishSingleFile=false -p:DebugType=None -p:DebugSymbols=false \
   -o build/publish --nologo
@@ -34,7 +34,8 @@ cp packaging/io.github.sharex_linux.ShareXLinux.appdata.xml build/AppDir/usr/sha
 cp COPYING build/AppDir/usr/share/doc/sharex-linux/LICENSE
 cp vendor/ShareX.OCR/Models/LICENSE-PaddleOCR.txt build/AppDir/usr/share/doc/sharex-linux/PaddleOCR_license.txt
 cp vendor/ShareX.OCR/Models/LICENSE-OnnxRuntime.txt build/AppDir/usr/share/doc/sharex-linux/OnnxRuntime_license.txt
-cp README.md docs/SECURITY.md docs/THIRD_PARTY.md packaging/SOURCE.txt build/AppDir/usr/share/doc/sharex-linux/
+cp vendor/Licenses/*.txt build/AppDir/usr/share/doc/sharex-linux/
+cp README.md CREDITS.md docs/SECURITY.md docs/THIRD_PARTY.md packaging/SOURCE.txt build/AppDir/usr/share/doc/sharex-linux/
 mkdir -p build/AppDir/usr/share/doc/sharex-linux/docs/screenshots
 cp docs/screenshots/*.png docs/screenshots/*.jpg build/AppDir/usr/share/doc/sharex-linux/docs/screenshots/
 chmod +x build/AppDir/AppRun

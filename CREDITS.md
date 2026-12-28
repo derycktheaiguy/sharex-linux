@@ -1,0 +1,25 @@
+# Credits
+
+ShareX Linux exists because of the people who made ShareX.
+
+## Original application
+
+**ShareX** is created and maintained by the ShareX Team, led by
+[Jaex](https://github.com/Jaex) and [McoreD](https://github.com/McoreD), with many
+[contributors](https://github.com/ShareX/ShareX/graphs/contributors).
+Copyright (c) 2007-2026 ShareX Team, GPL-3.0. Project: <https://github.com/ShareX/ShareX>
+
+The application, user interface, editors, tools and uploaders in `vendor/` are their work.
+
+## Linux port
+
+- **[derycktheaiguy](https://github.com/derycktheaiguy)**: port author and maintainer.
+- **Claude** (Anthropic): AI assistance with the port's code, tests and documentation, directed
+  and reviewed by the maintainer.
+
+The port adds the Linux platform layer: X11 and desktop portal capture, global shortcuts,
+recording, secret storage and desktop integration. Files changed from upstream are listed by
+`git diff 0b5217a -- vendor`, where commit `0b5217a` is the unmodified ShareX 22.5.0 source.
+
+This is an unofficial port. It is not affiliated with or endorsed by the ShareX Team. Please
+report problems with the Linux version to this repository, not to the ShareX project.

@@ -3,4 +3,4 @@
 set -eu
 HERE=$(dirname "$(readlink -f "$0")")
 export SHAREX_LINUX_APPDIR="$HERE"
-exec "$HERE/usr/bin/ShareX.Linux" "$@"
+exec "$HERE/usr/bin/ShareX" "$@"

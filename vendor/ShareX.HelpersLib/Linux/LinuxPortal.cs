@@ -49,6 +49,7 @@ public static class LinuxPortal
 
     private static async Task<(Connection, string)> ConnectAsync()
     {
+        LinuxDesktopEntry.EnsureInstalled();
         Connection connection = new(Address.Session);
         ConnectionInfo info = await connection.ConnectAsync().ConfigureAwait(false);
         try
