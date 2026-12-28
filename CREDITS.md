@@ -14,12 +14,14 @@ The application, user interface, editors, tools and uploaders in `vendor/` are t
 ## Linux port
 
 - **[derycktheaiguy](https://github.com/derycktheaiguy)**: port author and maintainer.
-- **Claude** (Anthropic): AI assistance with the port's code, tests and documentation, directed
-  and reviewed by the maintainer.
+- **Claude** (Anthropic): AI assistance with the port's code, tests and documentation, under the
+  maintainer's direction.
 
 The port adds the Linux platform layer: X11 and desktop portal capture, global shortcuts,
 recording, secret storage and desktop integration. Files changed from upstream are listed by
-`git diff 0b5217a -- vendor`, where commit `0b5217a` is the unmodified ShareX 22.5.0 source.
+`git diff 0b5217a -- vendor`, where commit `0b5217a` holds the
+ShareX 22.5.0 source. The only differences from upstream in that commit are in `ShareX.OCR`, which
+had already been adapted for Linux.
 
 This is an unofficial port. It is not affiliated with or endorsed by the ShareX Team. Please
 report problems with the Linux version to this repository, not to the ShareX project.
