@@ -103,6 +103,7 @@ namespace ShareX.HelpersLib
         public static int GdipDisposeImage(HandleRef image) { return default; }
         public static int GdipWindingModeOutline(HandleRef path, IntPtr matrix, float flatness) { return default; }
         public static IntPtr SHAppBarMessage(uint dwMessage, ref APPBARDATA pData) { return default; }
+        public static int SHGetImageList(int iImageList, ref Guid riid, ref IImageList ppv) { return default; }
         public static IntPtr SHGetFileInfo(string pszPath, uint dwFileAttributes, ref SHFILEINFO psfi, uint cbFileInfo, uint uFlags) { return default; }
         public static int SHOpenFolderAndSelectItems(IntPtr pidlFolder, int cild, IntPtr apidl, int dwFlags) { return default; }
         public static void SHChangeNotify(HChangeNotifyEventID wEventId, HChangeNotifyFlags uFlags, IntPtr dwItem1, IntPtr dwItem2) {  }

@@ -20,7 +20,7 @@ def split(s):
     return parts + [cur]
 done = {(m[1], norm(m[2])) for m in re.finditer(r'public static (?:unsafe )?[\w.\[\]]+ (\w+)\(([^)]*)\)', impl)}
 body = []
-for m in re.finditer(r'public static extern ([\w.\[\]]+) (\w+)\((.*?)\);', src, re.S):
+for m in re.finditer(r'public (?:static extern|extern static) ([\w.\[\]]+) (\w+)\((.*?)\);', src, re.S):
     ret, name, params = m[1], m[2], ' '.join(m[3].split())
     if (name, norm(params)) in done: continue
     clean = re.sub(r'\[(?:In|Out|MarshalAs)[^\]]*\]\s*', '', params)
