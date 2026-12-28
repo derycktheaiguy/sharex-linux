@@ -18,10 +18,22 @@ public sealed class ExternalToolCaptureBackend : ICaptureBackend
 
     public async Task<string> CaptureAsync(CaptureMode mode, CancellationToken cancellationToken = default)
     {
-        string output = Path.Combine(Path.GetTempPath(), "sharex-linux-" + Guid.NewGuid().ToString("N") + ".png");
+        cancellationToken.ThrowIfCancellationRequested();
+        string privateDir = Path.Combine(Path.GetTempPath(), "sharex-linux-" + Guid.NewGuid().ToString("N"));
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.CreateDirectory(privateDir);
+        }
+        else
+        {
+            Directory.CreateDirectory(privateDir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        string output = Path.Combine(privateDir, "capture.png");
         try
         {
             bool captured = await TryCaptureAsync(mode, output, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
             if (!captured || !File.Exists(output) || new FileInfo(output).Length == 0)
             {
                 throw new CaptureUnavailableException(
@@ -29,11 +41,12 @@ public sealed class ExternalToolCaptureBackend : ICaptureBackend
                     "or run on a desktop that provides the XDG screenshot portal.");
             }
 
+            AtomicFile.MakePrivate(output);
             return output;
         }
         catch
         {
-            TryDelete(output);
+            CaptureLibrary.TryDeleteTemporarySource(output);
             throw;
         }
     }
@@ -142,6 +155,7 @@ public sealed class ExternalToolCaptureBackend : ICaptureBackend
 
     private static async Task<bool> RunAsync(string file, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         try
         {
             using var process = new Process
@@ -173,6 +187,8 @@ public sealed class ExternalToolCaptureBackend : ICaptureBackend
             catch (OperationCanceledException)
             {
                 TryKill(process);
+                await process.WaitForExitAsync().ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
                 return false;
             }
 
@@ -227,20 +243,6 @@ public sealed class ExternalToolCaptureBackend : ICaptureBackend
             }
         }
         catch (InvalidOperationException)
-        {
-        }
-    }
-
-    private static void TryDelete(string path)
-    {
-        try
-        {
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
-        }
-        catch (IOException)
         {
         }
     }

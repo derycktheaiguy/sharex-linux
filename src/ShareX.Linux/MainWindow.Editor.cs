@@ -16,6 +16,11 @@ public partial class MainWindow
 
     public async Task OpenEditorAsync(string path)
     {
+        if (_scrolling)
+        {
+            return;
+        }
+
         try
         {
             if (!File.Exists(path))

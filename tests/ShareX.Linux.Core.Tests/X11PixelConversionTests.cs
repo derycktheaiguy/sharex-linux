@@ -89,7 +89,7 @@ public sealed class X11PixelConversionTests
             object header = NewHeader(width, height, bytesPerLine, bitsPerPixel, byteOrder, buffer);
             byte[] actual = (byte[])BackendType
                 .GetMethod("ConvertToRgba", PrivateStatic)!
-                .Invoke(null, [buffer, header])!;
+                .Invoke(null, [header])!;
             Assert.Equal(expected, actual);
         }
         finally
@@ -102,7 +102,7 @@ public sealed class X11PixelConversionTests
     {
         object header = NewHeader(width, height, bytesPerLine, bitsPerPixel, 0, IntPtr.Zero);
         TargetInvocationException exception = Assert.Throws<TargetInvocationException>(() =>
-            BackendType.GetMethod("ConvertToRgba", PrivateStatic)!.Invoke(null, [IntPtr.Zero, header]));
+            BackendType.GetMethod("ConvertToRgba", PrivateStatic)!.Invoke(null, [header]));
         Assert.IsType<CaptureUnavailableException>(exception.InnerException);
     }
 

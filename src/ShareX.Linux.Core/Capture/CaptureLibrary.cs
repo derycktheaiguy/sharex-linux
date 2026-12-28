@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 using ShareX.Linux.Core.Models;
 
 namespace ShareX.Linux.Core.Capture;
@@ -16,7 +18,7 @@ public static class CaptureLibrary
 
         (int width, int height) = ImageUtil.ReadDimensions(sourcePath);
         DateTimeOffset stamp = timestamp ?? DateTimeOffset.Now;
-        string root = config.ResolveCaptureDirectory();
+        string root = Path.GetFullPath(config.ResolveCaptureDirectory());
         string relative = FilenamePattern.BuildRelativePath(
             config.SubfolderPattern,
             config.FilenamePattern,
@@ -26,49 +28,80 @@ public static class CaptureLibrary
             height);
 
         string destination = Path.Combine(root, relative);
-        string? directory = Path.GetDirectoryName(destination);
-        if (string.IsNullOrEmpty(directory))
-        {
-            throw new InvalidOperationException("Capture destination could not be resolved.");
-        }
-
-        Directory.CreateDirectory(directory);
-        destination = EnsureUnique(destination);
-
-        if (PathsEqual(sourcePath, destination))
-        {
-            return new CaptureResult(destination, width, height, "library");
-        }
-
+        string directory = Path.GetDirectoryName(destination)!;
+        CreateDestinationDirectory(root, directory);
+        string stage = Path.Combine(directory, $".sharex-import-{Guid.NewGuid():N}.tmp");
+        bool created = false;
         try
         {
-            File.Move(sourcePath, destination, overwrite: false);
+            using (FileStream source = File.OpenRead(sourcePath))
+            using (FileStream pending = AtomicFile.OpenPrivateNew(stage))
+            {
+                created = true;
+                source.CopyTo(pending);
+                pending.Flush(flushToDisk: true);
+            }
+
+            destination = Publish(stage, destination);
+            created = false;
         }
-        catch (IOException)
+        finally
         {
-            File.Copy(sourcePath, destination, overwrite: false);
-            TryDeleteSource(sourcePath);
+            if (created)
+            {
+                try { File.Delete(stage); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
         }
 
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(destination, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-        }
-
+        TryDeleteTemporarySource(sourcePath);
         return new CaptureResult(destination, width, height, "library");
     }
 
-    /// <summary>Portal screenshots live in the cache; remove only files we know are temporary.</summary>
+    internal static void CreateDestinationDirectory(string root, string directory)
+    {
+        string relative = Path.GetRelativePath(root, directory);
+        string[] components = relative.Split(Path.DirectorySeparatorChar);
+        if (Path.IsPathRooted(relative) || components[0] == "..")
+            throw new IOException("Capture destination is outside the configured library.");
+
+        // The configured root can be a link; check each descendant before touching the next one.
+        Directory.CreateDirectory(root);
+        if (relative == ".") return;
+
+        string current = root;
+        foreach (string component in components)
+        {
+            current = Path.Combine(current, component);
+            FileAttributes attributes;
+            try
+            {
+                attributes = File.GetAttributes(current);
+            }
+            catch (FileNotFoundException)
+            {
+                Directory.CreateDirectory(current);
+                attributes = File.GetAttributes(current);
+            }
+
+            if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != FileAttributes.Directory)
+                throw new IOException($"Capture destination component is not an unlinked directory: '{current}'.");
+        }
+    }
+
+    /// <summary>Clean a returned backend path only if it is in the cache or a private screenshot stage.</summary>
     public static void TryDeleteTemporarySource(string sourcePath)
     {
         try
         {
             string full = Path.GetFullPath(sourcePath);
-            string cacheRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(AppPaths.CacheDir)) + Path.DirectorySeparatorChar;
-            string tempRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath())) + Path.DirectorySeparatorChar;
-            bool ownedCache = full.StartsWith(cacheRoot, StringComparison.Ordinal);
-            bool ownedTemp = full.StartsWith(tempRoot, StringComparison.Ordinal) && IsShareXTempPath(full);
-            if (ownedCache || ownedTemp)
+            string cacheRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(AppPaths.CacheDir));
+            if (IsPrivateScreenshotStage(full))
+            {
+                TryDeleteStagedFile(full);
+            }
+            else if (full.StartsWith(cacheRoot + Path.DirectorySeparatorChar, StringComparison.Ordinal) &&
+                     HasUnlinkedParents(Path.GetDirectoryName(full)!, cacheRoot))
             {
                 File.Delete(full);
             }
@@ -81,43 +114,45 @@ public static class CaptureLibrary
         }
     }
 
-    private static bool IsShareXTempPath(string fullPath)
+    private static bool HasUnlinkedParents(string directory, string root)
     {
-        string fileName = Path.GetFileName(fullPath);
-        if (fileName.StartsWith("sharex-linux-", StringComparison.Ordinal) ||
-            fileName.StartsWith("sharex-x11-", StringComparison.Ordinal))
+        // The configured cache root may itself be redirected, but do not traverse links below it.
+        while (!string.Equals(directory, root, StringComparison.Ordinal))
         {
-            return true;
+            if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0) return false;
+            directory = Path.GetDirectoryName(directory)!;
         }
 
-        string? directory = Path.GetDirectoryName(fullPath);
-        return directory is not null &&
-               Path.GetFileName(directory).StartsWith("sharex-linux-", StringComparison.Ordinal);
+        return true;
     }
 
-    /// <summary>Removes the private per-capture temp directory created by the external-tool backend.</summary>
-    public static void CleanupTemporaryContainer(string sourcePath)
+    private static bool IsPrivateScreenshotStage(string path)
     {
+        if (Path.GetFileName(path) != "capture.png") return false;
+        string directory = Path.GetDirectoryName(path)!;
+        string tempRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath()));
+        if (!string.Equals(Path.GetDirectoryName(directory), tempRoot, StringComparison.Ordinal)) return false;
+
+        string name = Path.GetFileName(directory);
+        string prefix = name.StartsWith("sharex-x11-", StringComparison.Ordinal) ? "sharex-x11-" : "sharex-linux-";
+        return name.StartsWith(prefix, StringComparison.Ordinal) && Guid.TryParseExact(name.AsSpan(prefix.Length), "N", out _);
+    }
+
+    // Call with a known staging filename, never a discovered directory. Leave any other contents untouched.
+    internal static void TryDeleteStagedFile(string path)
+    {
+        string directory = Path.GetDirectoryName(path)!;
         try
         {
-            string? directory = Path.GetDirectoryName(sourcePath);
-            if (string.IsNullOrEmpty(directory))
-            {
+            if ((File.GetAttributes(directory) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != FileAttributes.Directory)
                 return;
-            }
 
-            string fullDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
-            string tempRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath())) + Path.DirectorySeparatorChar;
-            if (!fullDirectory.StartsWith(tempRoot, StringComparison.Ordinal) ||
-                !Path.GetFileName(fullDirectory).StartsWith("sharex-linux-", StringComparison.Ordinal))
-            {
-                return;
-            }
+            const UnixFileMode NonOwnerAccess = UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute |
+                UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
+            if (!OperatingSystem.IsWindows() && (File.GetUnixFileMode(directory) & NonOwnerAccess) != 0) return;
 
-            if (Directory.Exists(fullDirectory))
-            {
-                Directory.Delete(fullDirectory, recursive: true);
-            }
+            File.Delete(path);
+            Directory.Delete(directory, recursive: false);
         }
         catch (IOException)
         {
@@ -127,30 +162,40 @@ public static class CaptureLibrary
         }
     }
 
-    private static void TryDeleteSource(string path) => TryDeleteTemporarySource(path);
-
-    private static string EnsureUnique(string path)
+    private static string Publish(string stage, string destination)
     {
-        if (!File.Exists(path))
+        string directory = Path.GetDirectoryName(destination)!;
+        string name = Path.GetFileNameWithoutExtension(destination);
+        string extension = Path.GetExtension(destination);
+        for (int i = 1; i < 10_000; i++)
         {
-            return path;
-        }
-
-        string? directory = Path.GetDirectoryName(path);
-        string name = Path.GetFileNameWithoutExtension(path);
-        string extension = Path.GetExtension(path);
-        for (int i = 2; i < 10_000; i++)
-        {
-            string candidate = Path.Combine(directory ?? "", $"{name} ({i}){extension}");
-            if (!File.Exists(candidate))
+            string candidate = i == 1 ? destination : Path.Combine(directory, $"{name} ({i}){extension}");
+            if (OperatingSystem.IsLinux())
             {
+                // File.Move can fall back to copying. Require an atomic, no-replace rename on Linux.
+                if (RenameAt2(AtCurrentDirectory, stage, AtCurrentDirectory, candidate, RenameNoReplace) == 0)
+                    return candidate;
+
+                int error = Marshal.GetLastPInvokeError();
+                if (error == AlreadyExists) continue;
+                throw new IOException($"Could not publish capture to '{candidate}'.", new Win32Exception(error));
+            }
+
+            try
+            {
+                File.Move(stage, candidate, overwrite: false);
                 return candidate;
             }
+            catch (IOException) when (Path.Exists(candidate)) { }
         }
 
         throw new IOException("Could not find a unique capture file name.");
     }
 
-    private static bool PathsEqual(string left, string right) =>
-        string.Equals(Path.GetFullPath(left), Path.GetFullPath(right), StringComparison.Ordinal);
+    private const int AtCurrentDirectory = -100; // AT_FDCWD
+    private const uint RenameNoReplace = 1; // RENAME_NOREPLACE
+    private const int AlreadyExists = 17; // EEXIST
+
+    [DllImport("libc", EntryPoint = "renameat2", SetLastError = true)]
+    private static extern int RenameAt2(int oldDirectory, string oldPath, int newDirectory, string newPath, uint flags);
 }

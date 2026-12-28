@@ -39,7 +39,11 @@ public sealed class ClipboardService : IClipboardService
         await SetPngAsync(png).ConfigureAwait(true);
     }
 
-    public async Task SetTextAsync(string text)
+    public Task SetTextAsync(string text) => SetTextCoreAsync(text, throwOnFailure: false);
+
+    public Task SetTextOrThrowAsync(string text) => SetTextCoreAsync(text, throwOnFailure: true);
+
+    private async Task SetTextCoreAsync(string text, bool throwOnFailure)
     {
         try
         {
@@ -55,7 +59,11 @@ public sealed class ClipboardService : IClipboardService
         }
         catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or PlatformNotSupportedException)
         {
-            await TryExternalTextAsync(text).ConfigureAwait(true);
+            bool copied = await TryExternalTextAsync(text).ConfigureAwait(true);
+            if (!copied && throwOnFailure)
+            {
+                throw new InvalidOperationException("The clipboard is unavailable.", ex);
+            }
         }
     }
 

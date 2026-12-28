@@ -24,10 +24,12 @@ public static class AtomicFile
         Directory.CreateDirectory(directory);
         string temp = Path.Combine(directory, $".{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
 
+        bool created = false;
         try
         {
-            using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (FileStream stream = OpenPrivateNew(temp))
             {
+                created = true;
                 stream.Write(bytes);
                 stream.Flush(flushToDisk: true);
             }
@@ -38,20 +40,32 @@ public static class AtomicFile
             }
 
             File.Move(temp, path, overwrite: true);
+            created = false;
         }
         finally
         {
             try
             {
-                if (File.Exists(temp))
+                if (created)
                 {
                     File.Delete(temp);
                 }
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
             }
         }
+    }
+
+    internal static FileStream OpenPrivateNew(string path)
+    {
+        var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
+        if (!OperatingSystem.IsWindows())
+        {
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        }
+
+        return new FileStream(path, options);
     }
 
     public static void MakePrivate(string path)

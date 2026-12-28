@@ -14,6 +14,36 @@ public sealed class ConfigAndHistoryTests : IDisposable
     }
 
     [Fact]
+    public void AfterCaptureDefaultsToEditAndAskRoundTrips()
+    {
+        var store = new ConfigStore(Path.Combine(_temp, "config.json"));
+        AppConfig config = store.Load().Config;
+        Assert.Equal(AfterCaptureAction.Edit, config.AfterCapture);
+        config.AfterCapture = AfterCaptureAction.Ask;
+        store.Save(config);
+        Assert.Equal(AfterCaptureAction.Ask, store.Load().Config.AfterCapture);
+    }
+
+    [Theory]
+    [InlineData(0, "edit")]
+    [InlineData(1, "copy")]
+    [InlineData(2, "save")]
+    [InlineData(3, "upload")]
+    [InlineData(4, "pin")]
+    [InlineData(5, "ocr")]
+    public void LegacyAfterCaptureValuesKeepTheirNumbersAndJsonNames(int number, string name)
+    {
+        var store = new ConfigStore(Path.Combine(_temp, "config.json"));
+        File.WriteAllText(store.Path, $$"""{"afterCapture":{{number}}}""");
+        ConfigLoadResult loaded = store.Load();
+        Assert.Empty(loaded.Warnings);
+        store.Save(loaded.Config);
+        using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(store.Path));
+        Assert.Equal(name, json.RootElement.GetProperty("afterCapture").GetString());
+        Assert.Equal(number, (int)store.Load().Config.AfterCapture);
+    }
+
+    [Fact]
     public void ConfigRoundTripsAndIsPrivate()
     {
         string path = Path.Combine(_temp, "config.json");
@@ -171,12 +201,19 @@ public sealed class ConfigAndHistoryTests : IDisposable
     }
 
     [Fact]
-    public void TemporarySourceCleanupDeletesFilesUnderSystemTemp()
+    public void TemporarySourceCleanupPreservesLooseNamespacedFilesUnderSystemTemp()
     {
         string file = Path.Combine(Path.GetTempPath(), "sharex-linux-test-" + Guid.NewGuid().ToString("N") + ".png");
         File.WriteAllText(file, "temp");
-        CaptureLibrary.TryDeleteTemporarySource(file);
-        Assert.False(File.Exists(file));
+        try
+        {
+            CaptureLibrary.TryDeleteTemporarySource(file);
+            Assert.Equal("temp", File.ReadAllText(file));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
     }
 
     [Fact]
@@ -229,6 +266,68 @@ public sealed class ConfigAndHistoryTests : IDisposable
         Assert.Single(store.Entries);
         Assert.Equal(keep, store.Entries[0].FilePath);
         Assert.Single(new HistoryStore(path).Entries);
+    }
+
+    [Fact]
+    public void RegionRectsRoundTripAndInvalidOnesAreCleared()
+    {
+        string path = Path.Combine(_temp, "config-regions.json");
+        var store = new ConfigStore(path);
+        var config = new AppConfig
+        {
+            CustomRegion = new RegionRect { X = 10, Y = 20, Width = 300, Height = 200 },
+            LastRegion = new RegionRect { X = 5, Y = 5, Width = 0, Height = 50 },
+        };
+
+        store.Save(config);
+        AppConfig loaded = store.Load().Config;
+
+        Assert.NotNull(loaded.CustomRegion);
+        Assert.Equal((10, 20, 300, 200), (loaded.CustomRegion!.X, loaded.CustomRegion.Y, loaded.CustomRegion.Width, loaded.CustomRegion.Height));
+        Assert.Null(loaded.LastRegion);
+    }
+
+    [Fact]
+    public void RegionRectIsValidOnlyWithPositiveDimensions()
+    {
+        Assert.False(new RegionRect().IsValid);
+        Assert.False(new RegionRect { Width = 100, Height = 0 }.IsValid);
+        Assert.True(new RegionRect { X = 1, Y = 2, Width = 100, Height = 50 }.IsValid);
+    }
+
+    [Fact]
+    public void CloneDeepCopiesRegionRects()
+    {
+        var config = new AppConfig
+        {
+            CustomRegion = new RegionRect { X = 1, Y = 2, Width = 30, Height = 40 },
+            LastRegion = new RegionRect { X = 5, Y = 6, Width = 70, Height = 80 },
+        };
+
+        AppConfig copy = config.Clone();
+        copy.CustomRegion!.Width = 999;
+        copy.LastRegion!.Height = 999;
+
+        Assert.Equal(30, config.CustomRegion!.Width);
+        Assert.Equal(80, config.LastRegion!.Height);
+    }
+
+    [Fact]
+    public void AutoCaptureIntervalIsClampedAndRoundTrips()
+    {
+        string path = Path.Combine(_temp, "config-auto.json");
+        var store = new ConfigStore(path);
+        store.Save(new AppConfig { AutoCaptureIntervalSeconds = 0 });
+        Assert.Equal(1, store.Load().Config.AutoCaptureIntervalSeconds);
+
+        store.Save(new AppConfig { AutoCaptureIntervalSeconds = 99999 });
+        Assert.Equal(3600, store.Load().Config.AutoCaptureIntervalSeconds);
+    }
+
+    [Fact]
+    public void AutoCaptureIntervalDefaultsToTen()
+    {
+        Assert.Equal(10, new AppConfig().AutoCaptureIntervalSeconds);
     }
 
     public void Dispose()

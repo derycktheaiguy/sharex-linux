@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using ShareX.Linux.Core;
 using ShareX.Linux.Core.Capture;
 using ShareX.Linux.Core.Models;
@@ -24,7 +25,80 @@ public partial class MainWindow
     private async void OnCaptureOcr(object? sender, RoutedEventArgs e) =>
         await CaptureAsync(CaptureMode.Region, AfterCaptureAction.Ocr);
 
-    public async Task CaptureAsync(CaptureMode mode, AfterCaptureAction? afterOverride = null)
+    private async void OnCaptureCustomRegion(object? sender, RoutedEventArgs e)
+    {
+        if (_config.CustomRegion is not { IsValid: true } region)
+        {
+            SetStatus("Set a custom region first with Set custom region.");
+            return;
+        }
+
+        await RunScreenshotAsync(() =>
+            _captureService.CaptureRegionRectAsync(region.X, region.Y, region.Width, region.Height));
+    }
+
+    private async void OnSetCustomRegion(object? sender, RoutedEventArgs e)
+    {
+        if (X11CaptureBackend.ScrollingUnavailableReason is not null)
+        {
+            SetStatus("Setting a custom region requires a local, native X11 session.");
+            return;
+        }
+
+        try
+        {
+            var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+            Hide();
+            await Task.Delay(350);
+            using SKBitmap preview = await Task.Run(() => X11CaptureBackend.CaptureScrollingPixels());
+            if (await ScrollingCaptureWindow.SelectRegionAsync(preview, screen) is { } rect)
+            {
+                _config.CustomRegion = new RegionRect { X = rect.Left, Y = rect.Top, Width = rect.Width, Height = rect.Height };
+                _config.LastRegion = new RegionRect { X = rect.Left, Y = rect.Top, Width = rect.Width, Height = rect.Height };
+                _configStore.Save(_config);
+                SetStatus("Custom region saved.");
+            }
+            UpdateRegionText();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Set custom region failed", ex);
+            await Dialogs.ShowAsync(this, "Set custom region failed", ex.Message);
+        }
+        finally
+        {
+            ShowWindow();
+        }
+    }
+
+    private async void OnCaptureLastRegion(object? sender, RoutedEventArgs e)
+    {
+        if (_config.LastRegion is not { IsValid: true } region)
+        {
+            SetStatus("No last region yet. Set a custom region first.");
+            return;
+        }
+
+        await RunScreenshotAsync(() =>
+            _captureService.CaptureRegionRectAsync(region.X, region.Y, region.Width, region.Height));
+    }
+
+    public void UpdateRegionText()
+    {
+        string custom = _config.CustomRegion is { IsValid: true } c
+            ? $"Custom {c.Width}×{c.Height} at ({c.X}, {c.Y})"
+            : "No custom region set";
+        string last = _config.LastRegion is { IsValid: true } l
+            ? $"Last {l.Width}×{l.Height} at ({l.X}, {l.Y})"
+            : "no last region";
+        _regionText.Text = $"{custom} · {last}. Native X11 only.";
+    }
+
+    public Task CaptureAsync(CaptureMode mode, AfterCaptureAction? afterOverride = null) =>
+        RunScreenshotAsync(() => _captureService.CaptureAsync(mode), afterOverride);
+
+    private async Task RunScreenshotAsync(Func<Task<CaptureResult>> capture, AfterCaptureAction? afterOverride = null,
+        Func<Task>? prepare = null)
     {
         if (_capturing)
         {
@@ -35,6 +109,11 @@ public partial class MainWindow
         SetBusy(true, "Preparing capture…");
         try
         {
+            if (prepare is not null)
+            {
+                await prepare();
+            }
+
             int delay = (int)(_delayBox.Value ?? 0);
             if (delay > 0)
             {
@@ -48,7 +127,7 @@ public partial class MainWindow
             Hide();
             await Task.Delay(250);
 
-            CaptureResult result = await _captureService.CaptureAsync(mode);
+            CaptureResult result = await capture();
             ShowWindow();
 
             var entry = new HistoryEntry
@@ -61,7 +140,9 @@ public partial class MainWindow
             _history.Add(entry, _config.HistoryLimit);
             RefreshHistory();
 
-            await ApplyAfterCaptureAsync(result, afterOverride ?? _config.AfterCapture);
+            await AfterCaptureDispatcher.RunAsync(_config, afterOverride,
+                () => Dialogs.ChooseAfterCaptureAsync(this, Path.GetFileName(result.FilePath)),
+                action => ApplyAfterCaptureAsync(result, action));
             SetStatus($"Captured {Path.GetFileName(result.FilePath)} ({result.Width}×{result.Height}) via {result.Backend}.");
         }
         catch (CaptureCanceledException)
@@ -85,11 +166,6 @@ public partial class MainWindow
 
     private async Task ApplyAfterCaptureAsync(CaptureResult result, AfterCaptureAction action)
     {
-        if (action != AfterCaptureAction.Copy && _config.CopyToClipboard)
-        {
-            await CopyImageFileAsync(result.FilePath);
-        }
-
         switch (action)
         {
             case AfterCaptureAction.Edit:
@@ -202,11 +278,62 @@ public partial class MainWindow
         try
         {
             UploadResult result = await _uploadService.UploadFileAsync(uploader, path);
-            _history.AttachUrl(path, result.Url, uploader.Name);
+            string provider = string.IsNullOrWhiteSpace(uploader.Name) ? uploader.Id : uploader.Name;
+            AfterUploadDispatchResult afterUpload = await AfterUploadDispatcher.RunAsync(
+                _config,
+                result.Url,
+                provider,
+                path,
+                text => _clipboard.SetTextOrThrowAsync(text),
+                target =>
+                {
+                    OpenValidatedUrl(target);
+                    return Task.CompletedTask;
+                },
+                _shortenerService);
+
+            _history.AttachUrl(path, result.Url, provider, afterUpload.ShortenedUrl);
             RefreshHistory();
-            await _clipboard.SetTextAsync(result.Url);
-            SetStatus("Uploaded. URL copied to the clipboard.");
-            await Dialogs.ShowAsync(this, "Upload complete", result.Url + Environment.NewLine + Environment.NewLine + "The URL was copied to the clipboard.");
+
+            string effectiveUrl = string.IsNullOrWhiteSpace(afterUpload.ResultUrl) ? result.Url : afterUpload.ResultUrl;
+            string statusSummary;
+            string dialogSummary;
+            if (afterUpload.Copied && afterUpload.Opened)
+            {
+                statusSummary = "URL copied to the clipboard and opened.";
+                dialogSummary = "The URL was copied to the clipboard and opened.";
+            }
+            else if (afterUpload.Copied)
+            {
+                statusSummary = afterUpload.ShortenedUrl is not null
+                    ? "Shortened URL copied to the clipboard."
+                    : "URL copied to the clipboard.";
+                dialogSummary = afterUpload.ShortenedUrl is not null
+                    ? "The shortened URL was copied to the clipboard."
+                    : "The URL was copied to the clipboard.";
+            }
+            else if (afterUpload.Opened)
+            {
+                statusSummary = "URL opened.";
+                dialogSummary = "The URL was opened.";
+            }
+            else
+            {
+                statusSummary = "After-upload actions completed.";
+                dialogSummary = "After-upload actions completed.";
+            }
+
+            string status = "Uploaded. " + statusSummary;
+            string dialog = effectiveUrl + Environment.NewLine + Environment.NewLine + dialogSummary;
+            if (afterUpload.Warnings.Count > 0)
+            {
+                string warnings = string.Join(" ", afterUpload.Warnings);
+                status += " " + warnings;
+                dialog += Environment.NewLine + Environment.NewLine + warnings;
+            }
+
+            SetStatus(status);
+            await Dialogs.ShowAsync(this, "Upload complete", dialog);
         }
         catch (UploadException ex)
         {
@@ -264,7 +391,13 @@ public partial class MainWindow
             CornerRadius = new CornerRadius(6),
             Background = Brush.Parse("#0E1116"),
             ClipToBounds = true,
-            Child = BuildThumbnail(entry.FilePath),
+            Child = entry.IsRecording ? new TextBlock
+            {
+                Text = entry.RecordingFormat == RecordingFormat.Gif ? "GIF" : "MP4",
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Classes = { "muted" },
+            } : BuildThumbnail(entry.FilePath),
         };
         Grid.SetColumn(thumbnailBorder, 0);
         row.Children.Add(thumbnailBorder);
@@ -299,6 +432,17 @@ public partial class MainWindow
                 TextTrimming = TextTrimming.CharacterEllipsis,
             });
         }
+        if (!string.IsNullOrWhiteSpace(entry.ShortenedUrl) &&
+            !string.Equals(entry.ShortenedUrl, entry.Url, StringComparison.Ordinal))
+        {
+            details.Children.Add(new TextBlock
+            {
+                Text = "Short: " + entry.ShortenedUrl,
+                Foreground = Brush.Parse("#8BD5FF"),
+                FontSize = 11.5,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+        }
 
         Grid.SetColumn(details, 1);
         row.Children.Add(details);
@@ -309,8 +453,15 @@ public partial class MainWindow
             Spacing = 6,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        actions.Children.Add(SmallButton("Edit", (_, _) => _ = OpenEditorAsync(entry.FilePath)));
-        actions.Children.Add(SmallButton("OCR", (_, _) => _ = RunOcrAsync(entry.FilePath)));
+        if (entry.IsRecording)
+        {
+            actions.Children.Add(SmallButton("Open", (_, _) => OpenPath(entry.FilePath)));
+        }
+        else
+        {
+            actions.Children.Add(SmallButton("Edit", (_, _) => _ = OpenEditorAsync(entry.FilePath)));
+            actions.Children.Add(SmallButton("OCR", (_, _) => _ = RunOcrAsync(entry.FilePath)));
+        }
         actions.Children.Add(SmallButton("Copy path", async (_, _) =>
         {
             await _clipboard.SetTextAsync(entry.FilePath);
@@ -323,6 +474,14 @@ public partial class MainWindow
             {
                 await _clipboard.SetTextAsync(entry.Url!);
                 SetStatus("URL copied.");
+            }));
+        }
+        if (!string.IsNullOrWhiteSpace(entry.ShortenedUrl))
+        {
+            actions.Children.Add(SmallButton("Copy short URL", async (_, _) =>
+            {
+                await _clipboard.SetTextAsync(entry.ShortenedUrl!);
+                SetStatus("Short URL copied.");
             }));
         }
 
@@ -427,4 +586,84 @@ public partial class MainWindow
             return null;
         }
     }
+
+    private DispatcherTimer? _autoCaptureTimer;
+    private int _autoCaptureCount;
+
+    private void OnAutoCaptureToggle(object? sender, RoutedEventArgs e)
+    {
+        if (_autoCaptureTimer is not null)
+        {
+            StopAutoCapture();
+            return;
+        }
+
+        int seconds = Math.Clamp((int)(_autoCaptureIntervalBox.Value ?? 10), 1, 3600);
+        _config.AutoCaptureIntervalSeconds = seconds;
+        try
+        {
+            _configStore.Save(_config);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Save auto capture interval failed", ex);
+        }
+
+        _autoCaptureCount = 0;
+        _autoCaptureTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
+        _autoCaptureTimer.Tick += async (_, _) => await AutoCaptureTickAsync();
+        _autoCaptureTimer.Start();
+        _autoCaptureButton.Content = "Stop auto capture";
+        _autoCaptureButton.Classes.Add("recording");
+        _autoCaptureHelp.Text = $"Auto capture running every {seconds}s. Each tick saves a full-screen capture to the library.";
+        SetStatus($"Auto capture started (every {seconds}s).");
+    }
+
+    private async Task AutoCaptureTickAsync()
+    {
+        if (_capturing || _recordingCancel is not null || _scrolling)
+        {
+            return;
+        }
+
+        _capturing = true;
+        try
+        {
+            CaptureResult result = await _captureService.CaptureAsync(CaptureMode.Fullscreen);
+            _history.Add(new HistoryEntry
+            {
+                FilePath = result.FilePath,
+                Width = result.Width,
+                Height = result.Height,
+                SizeBytes = new FileInfo(result.FilePath).Length,
+            }, _config.HistoryLimit);
+            _autoCaptureCount++;
+            RefreshHistory();
+            SetStatus($"Auto capture: saved {_autoCaptureCount} so far.");
+        }
+        catch (CaptureCanceledException)
+        {
+            SetStatus("Auto capture capture was canceled.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Auto capture failed", ex);
+            SetStatus("Auto capture failed: " + ex.Message);
+        }
+        finally
+        {
+            _capturing = false;
+        }
+    }
+
+    private void StopAutoCapture()
+    {
+        _autoCaptureTimer?.Stop();
+        _autoCaptureTimer = null;
+        _autoCaptureButton.Content = "Start auto capture";
+        _autoCaptureButton.Classes.Remove("recording");
+        _autoCaptureHelp.Text = "Saves a full-screen capture to the library on each tick until stopped.";
+        SetStatus("Auto capture stopped.");
+    }
+
 }

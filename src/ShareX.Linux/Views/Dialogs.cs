@@ -2,11 +2,50 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using ShareX.Linux.Core.Models;
 
 namespace ShareX.Linux.Views;
 
 public static class Dialogs
 {
+    public static Task<AfterCaptureAction?> ChooseAfterCaptureAsync(Window owner, string fileName)
+    {
+        var panel = new StackPanel { Margin = new Thickness(20), Spacing = 8 };
+        var dialog = new Window
+        {
+            Title = "After capture",
+            Width = 360,
+            SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            CanResize = false,
+            Content = panel,
+        };
+        panel.Children.Add(new TextBlock { Text = $"Saved: {fileName}", TextTrimming = TextTrimming.CharacterEllipsis });
+        panel.Children.Add(new TextBlock { Text = "Choose an action for this capture only." });
+        AddChoice("Keep file only", AfterCaptureAction.Save);
+        AddChoice("Edit in ShareX editor", AfterCaptureAction.Edit);
+        AddChoice("Copy image to clipboard", AfterCaptureAction.Copy);
+        AddChoice("Pin to screen", AfterCaptureAction.Pin);
+        AddChoice("OCR text to clipboard", AfterCaptureAction.Ocr);
+        AddChoice("Upload to configured destination", AfterCaptureAction.Upload);
+        dialog.KeyDown += (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Escape)
+            {
+                e.Handled = true;
+                dialog.Close();
+            }
+        };
+        return dialog.ShowDialog<AfterCaptureAction?>(owner);
+
+        void AddChoice(string label, AfterCaptureAction action)
+        {
+            var button = new Button { Content = label, HorizontalAlignment = HorizontalAlignment.Stretch };
+            button.Click += (_, _) => dialog.Close(action);
+            panel.Children.Add(button);
+        }
+    }
+
     public static async Task<bool> ShowAsync(
         Window owner,
         string title,

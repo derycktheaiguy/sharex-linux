@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ShareX.Linux.Core.Capture;
 
 namespace ShareX.Linux.Core;
 
@@ -9,10 +10,18 @@ public sealed class HistoryEntry
     public string FilePath { get; set; } = "";
     public string? Url { get; set; }
     public string? Provider { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ShortenedUrl { get; set; }
     public DateTimeOffset CreatedUtc { get; set; } = DateTimeOffset.UtcNow;
     public int Width { get; set; }
     public int Height { get; set; }
     public long SizeBytes { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RecordingFormat? RecordingFormat { get; set; }
+
+    [JsonIgnore]
+    public bool IsRecording => RecordingFormat is not null ||
+        string.Equals(System.IO.Path.GetExtension(FilePath), ".mp4", StringComparison.OrdinalIgnoreCase);
 }
 
 public sealed class HistoryDocument
@@ -59,19 +68,20 @@ public sealed class HistoryStore
         ArgumentNullException.ThrowIfNull(entry);
         lock (_gate)
         {
-            _document.Entries.RemoveAll(e => string.Equals(e.FilePath, entry.FilePath, StringComparison.Ordinal));
-            _document.Entries.Insert(0, entry);
-            if (_document.Entries.Count > Math.Clamp(limit, 10, 5000))
+            var updated = new HistoryDocument
             {
-                _document.Entries.RemoveRange(Math.Clamp(limit, 10, 5000), _document.Entries.Count - Math.Clamp(limit, 10, 5000));
-            }
-
-            SaveLocked();
+                SchemaVersion = _document.SchemaVersion,
+                Entries = [entry, .. _document.Entries
+                    .Where(e => !string.Equals(e.FilePath, entry.FilePath, StringComparison.Ordinal))
+                    .Take(Math.Clamp(limit, 10, 5000) - 1)],
+            };
+            SaveLocked(updated);
+            _document = updated;
             return entry;
         }
     }
 
-    public void AttachUrl(string filePath, string url, string provider)
+    public void AttachUrl(string filePath, string url, string provider, string? shortenedUrl = null)
     {
         lock (_gate)
         {
@@ -84,6 +94,7 @@ public sealed class HistoryStore
 
             entry.Url = url;
             entry.Provider = provider;
+            entry.ShortenedUrl = string.IsNullOrWhiteSpace(shortenedUrl) ? null : shortenedUrl;
             SaveLocked();
         }
     }
@@ -227,9 +238,9 @@ public sealed class HistoryStore
         }
     }
 
-    private void SaveLocked()
+    private void SaveLocked(HistoryDocument? document = null)
     {
-        string json = JsonSerializer.Serialize(_document, JsonOptions);
+        string json = JsonSerializer.Serialize(document ?? _document, JsonOptions);
         AtomicFile.WriteAllText(_path, json, UnixFileMode.UserRead | UnixFileMode.UserWrite);
     }
 }

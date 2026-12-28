@@ -55,6 +55,12 @@
         <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="#F2555A" />
         </Style>
+        <Style Selector="Button.primary.recording /template/ ContentPresenter">
+            <Setter Property="Background" Value="#4A1D21" />
+        </Style>
+        <Style Selector="Button.primary.recording:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#5A252A" />
+        </Style>
         <Style Selector="Button.secondary">
             <Setter Property="Background" Value="#232833" />
             <Setter Property="Foreground" Value="#E8ECF4" />
@@ -114,6 +120,7 @@
                     <Button x:Name="NavCapture" Classes="nav active" Content="Capture" Click="OnNavCapture" />
                     <Button x:Name="NavHistory" Classes="nav" Content="History" Click="OnNavHistory" />
                     <Button x:Name="NavSettings" Classes="nav" Content="Settings" Click="OnNavSettings" />
+                    <Button x:Name="NavTools" Classes="nav" Content="Tools" Click="OnNavTools" />
                     <Button x:Name="NavAbout" Classes="nav" Content="About" Click="OnNavAbout" />
                 </StackPanel>
             </DockPanel>
@@ -157,12 +164,93 @@
                             <TextBlock Classes="muted" Text="Select a region; recognized text is copied to the clipboard." VerticalAlignment="Center" />
                         </StackPanel>
 
+                        <Border Classes="panel">
+                            <StackPanel Spacing="12">
+                                <TextBlock Classes="h2" Text="Screen recording" />
+                                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                    <Button x:Name="RecordButton" Classes="primary" Content="Record Screen" Click="OnRecordToggle" />
+                                    <Button x:Name="RecordCancelButton" Classes="secondary" Content="Cancel recording" Click="OnRecordCancel" IsVisible="False" />
+                                    <TextBlock Classes="label" Text="Format" />
+                                    <ComboBox x:Name="RecordFormatCombo" MinWidth="155" VerticalAlignment="Center" AutomationProperties.Name="Recording format">
+                                        <ComboBoxItem Content="MP4 video" />
+                                        <ComboBoxItem Content="GIF animation" />
+                                    </ComboBox>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                    <TextBlock Classes="label" Text="Record" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="RecordScopeCombo" MinWidth="155" VerticalAlignment="Center"
+                                              SelectionChanged="OnRecordScopeChanged"
+                                              AutomationProperties.Name="Recording scope">
+                                        <ComboBoxItem Content="Full screen" />
+                                        <ComboBoxItem Content="Region" />
+                                        <ComboBoxItem Content="Window" />
+                                    </ComboBox>
+                                    <Button x:Name="RecordSelectRegionButton" Classes="secondary"
+                                            Content="Select region…" Click="OnRecordSelectRegion" IsEnabled="False" />
+                                    <Button x:Name="RecordSelectWindowButton" Classes="secondary"
+                                            Content="Choose window…" Click="OnRecordSelectWindow" IsEnabled="False" />
+                                    <TextBlock x:Name="RecordRegionText" Classes="muted" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                    <TextBlock Classes="label" Text="Audio device" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="RecordAudioDeviceCombo" MinWidth="170" VerticalAlignment="Center"
+                                              SelectionChanged="OnRecordAudioDeviceChanged"
+                                              AutomationProperties.Name="Audio capture device">
+                                        <ComboBoxItem Content="None" />
+                                    </ComboBox>
+                                    <TextBlock x:Name="RecordAudioHelp" Classes="muted"
+                                               Text="ALSA capture devices (hw:CARD,DEV). GIF records video only."
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                    <TextBlock x:Name="RecordStatusText" Classes="muted" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="RecordTimerText" Classes="muted" FontFamily="monospace" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock x:Name="RecordHelpText" Classes="muted" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
                         <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                             <TextBlock Classes="label" Text="Delay before capture" />
                             <NumericUpDown x:Name="DelayBox" Width="110" Minimum="0" Maximum="30" Value="0" Increment="1" />
                             <TextBlock Classes="muted" Text="seconds" VerticalAlignment="Center" />
                             <Border Width="14" />
                             <Button x:Name="OpenImageButton" Classes="secondary" Content="Open image in editor…" Click="OnOpenImage" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                <Button x:Name="AutoCaptureButton" Classes="secondary" Content="Start auto capture" Click="OnAutoCaptureToggle" />
+                                <TextBlock Classes="label" Text="every" VerticalAlignment="Center" />
+                                <NumericUpDown x:Name="AutoCaptureIntervalBox" Width="110" Minimum="1" Maximum="3600" Value="10" Increment="1" />
+                                <TextBlock Classes="muted" Text="seconds" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock x:Name="AutoCaptureHelp" Classes="muted" TextWrapping="Wrap"
+                                       Text="Saves a full-screen capture to the library on each tick until stopped." />
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <Button x:Name="ScrollingButton" Classes="secondary" Content="Scrolling capture…" Click="OnScrollingCapture" />
+                            <TextBlock x:Name="ScrollingHelp" Classes="muted" TextWrapping="Wrap"
+                                       Text="Select a region, scroll by hand, and save one local PNG. Native X11 only." />
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Button x:Name="ActiveMonitorButton" Classes="secondary" Content="Active monitor" Click="OnCaptureActiveMonitor" />
+                                <Button x:Name="SelectMonitorButton" Classes="secondary" Content="Choose monitor…" Click="OnCaptureSelectedMonitor" />
+                            </StackPanel>
+                            <TextBlock x:Name="MonitorHelp" Classes="muted" TextWrapping="Wrap"
+                                       Text="Capture the monitor under the pointer when the delay ends, or choose one by name. Native X11 (XRandR 1.5+) only." />
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Button x:Name="CustomRegionButton" Classes="secondary" Content="Capture custom region" Click="OnCaptureCustomRegion" />
+                                <Button x:Name="SetCustomRegionButton" Classes="secondary" Content="Set custom region…" Click="OnSetCustomRegion" />
+                                <Button x:Name="LastRegionButton" Classes="secondary" Content="Capture last region" Click="OnCaptureLastRegion" />
+                            </StackPanel>
+                            <TextBlock x:Name="RegionText" Classes="muted" TextWrapping="Wrap" />
                         </StackPanel>
 
                         <Border Classes="panel">
@@ -239,6 +327,19 @@
                                     <TextBlock Grid.Row="5" Classes="label" Text="History limit" Margin="0,10,0,0" />
                                     <NumericUpDown Grid.Row="5" Grid.Column="1" x:Name="HistoryLimitBox" Margin="0,10,0,0" Minimum="10" Maximum="5000" HorizontalAlignment="Left" Width="140" />
                                 </Grid>
+                                <StackPanel Spacing="6" Margin="0,6,0,0">
+                                    <TextBlock Classes="label" Text="After capture workflow (runs in this order when any is checked)" />
+                                    <WrapPanel>
+                                        <CheckBox x:Name="ChainCopyCheck" Content="Copy image" Margin="0,0,18,0" />
+                                        <CheckBox x:Name="ChainEditCheck" Content="Open editor" Margin="0,0,18,0" />
+                                        <CheckBox x:Name="ChainUploadCheck" Content="Upload" Margin="0,0,18,0" />
+                                        <CheckBox x:Name="ChainPinCheck" Content="Pin to screen" Margin="0,0,18,0" />
+                                        <CheckBox x:Name="ChainOcrCheck" Content="OCR text" Margin="0,0,18,0" />
+                                        <CheckBox x:Name="ChainAskCheck" Content="Ask each capture" />
+                                    </WrapPanel>
+                                    <TextBlock Classes="muted" TextWrapping="Wrap"
+                                               Text="Checked steps form a chain (Save always happens first). Leave all unchecked to use the single After capture action above." />
+                                </StackPanel>
                             </StackPanel>
                         </Border>
 
@@ -275,12 +376,143 @@
                             </StackPanel>
                         </Border>
 
+                        <Border Classes="panel">
+                            <StackPanel Spacing="12">
+                                <TextBlock Classes="h2" Text="After upload" />
+                                <WrapPanel>
+                                    <CheckBox x:Name="AfterUploadShortenCheck" Content="Shorten URL" Margin="0,0,18,0" />
+                                    <CheckBox x:Name="AfterUploadCopyCheck" Content="Copy URL" Margin="0,0,18,0" />
+                                    <CheckBox x:Name="AfterUploadOpenCheck" Content="Open URL" />
+                                </WrapPanel>
+                                <TextBlock Classes="muted" TextWrapping="Wrap"
+                                           Text="Shortening runs only when Shorten URL is checked, after an explicit upload. $result is the shortened URL when available, otherwise the original URL." />
+
+                                <Grid ColumnDefinitions="220,*" RowDefinitions="Auto,Auto,Auto">
+                                    <TextBlock Grid.Row="0" Classes="label" Text="URL shortener" />
+                                    <ComboBox Grid.Row="0" Grid.Column="1" x:Name="ShortenerCombo" MinWidth="220"
+                                              HorizontalAlignment="Left" SelectionChanged="OnShortenerChanged" />
+
+                                    <TextBlock Grid.Row="1" Classes="label" Text="Clipboard format" Margin="0,10,0,0" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" x:Name="ClipboardFormatBox" Margin="0,10,0,0" />
+
+                                    <TextBlock Grid.Row="2" Classes="label" Text="Open URL format" Margin="0,10,0,0" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" x:Name="OpenUrlFormatBox" Margin="0,10,0,0" />
+                                </Grid>
+                                <TextBlock Classes="muted" TextWrapping="Wrap"
+                                           Text="Formats support $result, $url, $shorturl, $filepath, $filename, $filenamenoext, $folderpath, $foldername and $provider. An empty format uses $result." />
+
+                                <StackPanel x:Name="CustomShortenerPanel" Spacing="10" IsVisible="False">
+                                    <TextBlock Classes="h2" Text="Custom URL shortener" />
+                                    <Grid ColumnDefinitions="220,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                                        <TextBlock Grid.Row="0" Classes="label" Text="Endpoint" />
+                                        <TextBox Grid.Row="0" Grid.Column="1" x:Name="ShortenerEndpointBox" />
+
+                                        <TextBlock Grid.Row="1" Classes="label" Text="Method" Margin="0,10,0,0" />
+                                        <ComboBox Grid.Row="1" Grid.Column="1" x:Name="ShortenerMethodCombo" Margin="0,10,0,0"
+                                                  MinWidth="140" HorizontalAlignment="Left" />
+
+                                        <TextBlock Grid.Row="2" Classes="label" Text="URL parameter name" Margin="0,10,0,0" />
+                                        <TextBox Grid.Row="2" Grid.Column="1" x:Name="ShortenerUrlParameterBox" Margin="0,10,0,0" />
+
+                                        <TextBlock Grid.Row="3" Classes="label" Text="Body mode" Margin="0,10,0,0" />
+                                        <ComboBox Grid.Row="3" Grid.Column="1" x:Name="ShortenerBodyModeCombo" Margin="0,10,0,0"
+                                                  MinWidth="140" HorizontalAlignment="Left" />
+
+                                        <TextBlock Grid.Row="4" Classes="label" Text="Response mode" Margin="0,10,0,0" />
+                                        <ComboBox Grid.Row="4" Grid.Column="1" x:Name="ShortenerResponseModeCombo" Margin="0,10,0,0"
+                                                  MinWidth="140" HorizontalAlignment="Left" />
+
+                                        <TextBlock Grid.Row="5" Classes="label" Text="JSON response path" Margin="0,10,0,0" />
+                                        <TextBox Grid.Row="5" Grid.Column="1" x:Name="ShortenerResponsePathBox" Margin="0,10,0,0"
+                                                 PlaceholderText="e.g. shortUrl" />
+
+                                        <TextBlock Grid.Row="6" Classes="label" Text="Result URL format" Margin="0,10,0,0" />
+                                        <TextBox Grid.Row="6" Grid.Column="1" x:Name="ShortenerResultFormatBox" Margin="0,10,0,0"
+                                                 PlaceholderText="$result" />
+
+                                        <TextBlock Grid.Row="7" Classes="label" Text="Header name (optional)" Margin="0,10,0,0" />
+                                        <TextBox Grid.Row="7" Grid.Column="1" x:Name="ShortenerHeaderNameBox" Margin="0,10,0,0" />
+
+                                        <TextBlock Grid.Row="8" Classes="label" Text="Header value / secret" Margin="0,10,0,0" />
+                                        <TextBox Grid.Row="8" Grid.Column="1" x:Name="ShortenerHeaderValueBox" Margin="0,10,0,0"
+                                                 PasswordChar="•" />
+
+                                        <TextBlock Grid.Row="9" Classes="label" Text="Timeout (seconds)" Margin="0,10,0,0" />
+                                        <NumericUpDown Grid.Row="9" Grid.Column="1" x:Name="ShortenerTimeoutBox" Margin="0,10,0,0"
+                                                       Minimum="1" Maximum="60" Width="140" HorizontalAlignment="Left" />
+                                    </Grid>
+                                    <TextBlock Classes="muted" TextWrapping="Wrap"
+                                               Text="Custom requests use HTTPS (loopback HTTP for development). The submitted URL is sent in the named query/form/JSON parameter. Restricted headers are rejected." />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <Button x:Name="SaveSettingsButton" Classes="primary" Content="Save settings" Click="OnSaveSettings" />
                             <Button Classes="secondary" Content="Run self-test" Click="OnRunSelfTest" />
                             <Button Classes="secondary" Content="Open config folder" Click="OnOpenConfigFolder" />
                             <Button Classes="secondary" Content="Install GNOME shortcuts" Click="OnInstallShortcuts" />
                         </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <ScrollViewer x:Name="ToolsPage" IsVisible="False">
+                    <StackPanel Spacing="16" MaxWidth="980">
+                        <StackPanel Spacing="4">
+                            <TextBlock Classes="h1" Text="Tools" />
+                            <TextBlock Classes="muted" Text="Hash, convert, resize, rotate, flip, crop and color sample a local image. Nothing is uploaded." />
+                        </StackPanel>
+
+                        <Border Classes="panel">
+                            <StackPanel Spacing="12">
+                                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                    <Button x:Name="ToolOpenImageButton" Classes="secondary" Content="Open image…" Click="OnToolOpenImage" />
+                                    <TextBlock x:Name="ToolImagePathText" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                                    <Button Grid.Column="0" Classes="secondary" Content="Hash" Click="OnToolHash" />
+                                    <Button Grid.Column="1" Classes="secondary" Content="Convert…" Click="OnToolConvert" />
+                                    <Button Grid.Column="2" Classes="secondary" Content="Resize…" Click="OnToolResize" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10" Margin="0,8,0,0">
+                                    <Button Grid.Column="0" Classes="secondary" Content="Rotate…" Click="OnToolRotate" />
+                                    <Button Grid.Column="1" Classes="secondary" Content="Flip…" Click="OnToolFlip" />
+                                    <Button Grid.Column="2" Classes="secondary" Content="Crop…" Click="OnToolCrop" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10" Margin="0,8,0,0">
+                                    <Button Grid.Column="0" Classes="secondary" Content="Thumbnail…" Click="OnToolThumbnail" />
+                                    <Button Grid.Column="1" Classes="secondary" Content="Color sample…" Click="OnToolColorSample" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10" Margin="0,8,0,0">
+                                    <Button Grid.Column="0" Classes="secondary" Content="Combine…" Click="OnToolCombine" />
+                                    <Button Grid.Column="1" Classes="secondary" Content="Split…" Click="OnToolSplit" />
+                                    <Button Grid.Column="2" Classes="secondary" Content="Watermark…" Click="OnToolWatermark" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10" Margin="0,8,0,0">
+                                    <Button Grid.Column="0" Classes="secondary" Content="Beautify…" Click="OnToolBeautify" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10" Margin="0,8,0,0">
+                                    <Button Grid.Column="0" Classes="secondary" Content="Icon…" Click="OnToolIcon" />
+                                    <Button Grid.Column="1" Classes="secondary" Content="Compare…" Click="OnToolCompare" />
+                                    <Button Grid.Column="2" Classes="secondary" Content="Index folder…" Click="OnToolIndexFolder" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10" Margin="0,8,0,0">
+                                    <Button Grid.Column="0" Classes="secondary" Content="Info…" Click="OnToolMetadata" />
+                                    <Button Grid.Column="1" Classes="secondary" Content="Analyze…" Click="OnToolAnalyze" />
+                                </Grid>
+
+                                <StackPanel x:Name="ToolResultPanel" Classes="panel" Spacing="10" IsVisible="False">
+                                    <TextBlock Classes="h2" Text="Result" />
+                                    <StackPanel x:Name="ToolResultDetail" Spacing="4" />
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <Button Classes="secondary" Content="Open result" Click="OnToolOpenResult" />
+                                        <Button Classes="secondary" Content="Copy path" Click="OnToolCopyResultPath" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <TextBlock x:Name="ToolResultText" Classes="muted" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
 
@@ -304,7 +536,11 @@
                                 <TextBlock Classes="muted" TextWrapping="Wrap"
                                            Text="Screenshots (region, window, fullscreen), the official ShareX image editor, clipboard copy, private local history, HTTPS uploaders, and optional GNOME global shortcuts." />
                                 <TextBlock Classes="muted" TextWrapping="Wrap"
-                                           Text="Screen recording, GIF capture, OCR, scrolling capture and the photo/pixel editors are not part of this Linux build." />
+                                           Text="Full-screen MP4 and GIF recording require native X11 and ffmpeg. Audio, region and window recording, and Wayland recording are not supported." />
+                                <TextBlock Classes="muted" TextWrapping="Wrap"
+                                           Text="Manual scrolling capture requires local X11. Automatic scrolling and Wayland scrolling capture are not supported." />
+                                <TextBlock Classes="muted" TextWrapping="Wrap"
+                                           Text="OCR and the photo/pixel editors are not part of this Linux build." />
                             </StackPanel>
                         </Border>
                     </StackPanel>
