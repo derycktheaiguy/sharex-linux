@@ -1,4 +1,6 @@
-![ShareX-Linux banner](docs/screenshots/banner.jpg)
+<p align="center">
+  <img src="docs/screenshots/banner.jpg" alt="ShareX-Linux: open-source screen capture and sharing" width="100%">
+</p>
 
 # ShareX Linux
 
