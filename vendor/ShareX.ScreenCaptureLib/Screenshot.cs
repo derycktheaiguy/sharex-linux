@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -100,6 +100,12 @@ namespace ShareX.ScreenCaptureLib
         {
             IntPtr handle = NativeMethods.GetForegroundWindow();
 
+            // Native Wayland windows are hidden from applications, so let the desktop's own picker capture them.
+            if (handle == IntPtr.Zero && !OperatingSystem.IsWindows() && X11.IsWaylandSession)
+            {
+                return LinuxScreen.CaptureInteractive();
+            }
+
             return CaptureWindow(handle);
         }
 
@@ -157,6 +163,13 @@ namespace ShareX.ScreenCaptureLib
 
         private Bitmap CaptureRectangleGDI(IntPtr handle, Rectangle rect, bool captureCursor)
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                Bitmap screen = LinuxScreen.Capture(rect);
+                if (screen != null && captureCursor) new CursorData().DrawCursor(screen, rect.Location);
+                return screen;
+            }
+
             return WindowsImageInterop.Capture(rect, captureCursor ? dc =>
             {
                 try { new CursorData().DrawCursor(dc, rect.Location); }

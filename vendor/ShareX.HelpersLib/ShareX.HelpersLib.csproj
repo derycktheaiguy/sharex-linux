@@ -8,6 +8,8 @@
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Newtonsoft.Json" /><PackageReference Include="System.Drawing.Common" /><PackageReference Include="System.Windows.Extensions" /><PackageReference Include="System.Security.Cryptography.ProtectedData" /><PackageReference Include="Microsoft.Win32.SystemEvents" />
     <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+    <PackageReference Include="Tmds.DBus" />
   </ItemGroup>
   <ItemGroup>
     <!-- Existing Windows printing and shell icon interop still require System.Drawing.Common. -->

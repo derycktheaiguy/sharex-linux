@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -115,6 +115,14 @@ namespace ShareX.HelpersLib
 
         public static Color GetPixelColor(int x, int y)
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                using SkiaSharp.SKBitmap sample = LinuxScreen.Capture(new Rectangle(x, y, 1, 1));
+                if (sample == null) return Color.Empty;
+                SkiaSharp.SKColor pixelColor = sample.GetPixel(0, 0);
+                return Color.FromArgb(pixelColor.Red, pixelColor.Green, pixelColor.Blue);
+            }
+
             IntPtr hdc = NativeMethods.GetDC(IntPtr.Zero);
             uint pixel = NativeMethods.GetPixel(hdc, x, y);
             NativeMethods.ReleaseDC(IntPtr.Zero, hdc);

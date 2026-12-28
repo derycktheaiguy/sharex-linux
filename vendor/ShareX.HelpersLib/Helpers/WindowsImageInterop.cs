@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -77,6 +77,7 @@ public static class WindowsImageInterop
     public static SKBitmap Capture(Rectangle rectangle, Action<IntPtr> drawCursor = null, IntPtr window = default)
     {
         if (rectangle.Width <= 0 || rectangle.Height <= 0) return null;
+        if (!OperatingSystem.IsWindows()) return LinuxScreen.Capture(rectangle);
         if (window == IntPtr.Zero) window = NativeMethods.GetDesktopWindow();
         IntPtr source = NativeMethods.GetWindowDC(window);
         if (source == IntPtr.Zero) throw new Win32Exception();

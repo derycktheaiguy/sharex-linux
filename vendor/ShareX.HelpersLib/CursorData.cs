@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -41,6 +41,8 @@ namespace ShareX.HelpersLib
         public Point DrawPosition => new Point(Position.X - Hotspot.X, Position.Y - Hotspot.Y);
         public bool IsVisible { get; private set; }
 
+        private SKBitmap linuxCursor;
+
         public CursorData()
         {
             UpdateCursorData();
@@ -51,6 +53,22 @@ namespace ShareX.HelpersLib
             Handle = IntPtr.Zero;
             Position = Point.Empty;
             IsVisible = false;
+
+            if (!OperatingSystem.IsWindows())
+            {
+                linuxCursor?.Dispose();
+                linuxCursor = null;
+                if (LinuxScreen.GetCursor() is var (image, position, hotspot))
+                {
+                    linuxCursor = image;
+                    Position = position;
+                    Hotspot = hotspot;
+                    Size = new Size(image.Width, image.Height);
+                    SizeMultiplier = 1f;
+                    IsVisible = true;
+                }
+                return;
+            }
 
             CursorInfo cursorInfo = new CursorInfo();
             cursorInfo.cbSize = Marshal.SizeOf(cursorInfo);
@@ -145,9 +163,9 @@ namespace ShareX.HelpersLib
             canvas.DrawBitmap(cursor, position.X, position.Y);
         }
 
-        public SKBitmap ToBitmap() => WindowsImageInterop.FromIcon(Handle, Size);
+        public SKBitmap ToBitmap() => linuxCursor?.Copy() ?? WindowsImageInterop.FromIcon(Handle, Size);
 
-        public SKBitmap ToBitmap(SKBitmap background, Point offset) => WindowsImageInterop.FromIcon(Handle, Size, background,
+        public SKBitmap ToBitmap(SKBitmap background, Point offset) => linuxCursor?.Copy() ?? WindowsImageInterop.FromIcon(Handle, Size, background,
             new Point(DrawPosition.X - offset.X, DrawPosition.Y - offset.Y));
     }
 }

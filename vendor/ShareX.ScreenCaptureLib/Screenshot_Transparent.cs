@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -55,6 +55,12 @@ namespace ShareX.ScreenCaptureLib
 
         private Bitmap CaptureWindowTransparentCore(IntPtr handle, Bitmap windowImage, Rectangle windowRectangle)
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                // This technique swaps a native window behind the target, which needs Win32.
+                return windowImage == null ? CaptureWindow(handle) : null;
+            }
+
             if (handle != IntPtr.Zero)
             {
                 Rectangle rect = CaptureHelpers.GetWindowRectangle(handle);
