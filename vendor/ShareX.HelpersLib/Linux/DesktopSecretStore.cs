@@ -4,6 +4,7 @@
 
 using System;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 
 namespace ShareX.HelpersLib
@@ -69,6 +70,10 @@ namespace ShareX.HelpersLib
             return key;
         }
 
+        [DllImport("libc", EntryPoint = "link", SetLastError = true)]
+        private static extern int Link([MarshalAs(UnmanagedType.LPUTF8Str)] string existingPath,
+            [MarshalAs(UnmanagedType.LPUTF8Str)] string newPath);
+
         private static void CreateKey(string path)
         {
             string directory = Path.GetDirectoryName(path)!;
@@ -88,7 +93,13 @@ namespace ShareX.HelpersLib
                     file.Flush(true);
                 }
 
-                File.Move(temporaryPath, path, false);
+                // File.Move checks for the target and then renames, so two instances could each install a key.
+                // link() fails if the target exists, which makes the first key win.
+                if (Link(temporaryPath, path) != 0 && !Path.Exists(path))
+                {
+                    // Some file systems have no hard links.
+                    File.Move(temporaryPath, path, false);
+                }
             }
             catch (IOException) when (Path.Exists(path))
             {
