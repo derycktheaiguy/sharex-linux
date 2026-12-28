@@ -6,7 +6,7 @@ records which ones have been tested on Linux.
 
 - **Tested**: used in the running app, with the result checked.
 - **Opens**: the window opens and draws correctly. Its function has not been tested on Linux.
-- **Pending**: port work is not merged or not tested yet.
+- **Pending**: not tested yet.
 
 All tests so far ran on X11 (Xvfb with Openbox). **Wayland is untested.**
 
@@ -18,8 +18,9 @@ All tests so far ran on X11 (Xvfb with Openbox). **Wayland is untested.**
 | Capture and hotkeys on Wayland | Pending | Uses desktop portals |
 | Save to file | Tested | Image files checked |
 | Copy image or URL to clipboard | Tested | X11, read back from another program |
-| Scrolling capture | Pending | |
-| Screen recording, GIF recording | Pending | |
+| Scrolling capture | Tested | X11: a 120-line window was joined without gaps |
+| Screen recording, GIF recording | Tested | X11, region, without sound in the app. Sound, pause and window recording pass automated tests with virtual devices. Needs `ffmpeg` |
+| Screen recording on Wayland | Pending | Passes against a mock portal only. Needs GStreamer and PipeWire |
 | Application, task, hotkey, destination and custom uploader settings | Opens | |
 | History, image history, stats | Tested | Show real captures |
 | Custom uploader | Tested | File upload to a local test server, received file identical |
@@ -30,14 +31,18 @@ All tests so far ran on X11 (Xvfb with Openbox). **Wayland is untested.**
 | Start at login, file types, file manager menus | Tested | Entries checked, menus not clicked in a file manager |
 | Printing, sounds | Pending | Tested only with stand-in programs |
 | Color picker | Opens | |
-| Background remover, mouse highlighter, inspect window | Pending | |
-| Video player, video trimmer, GIF trimmer | Pending | |
-| Pin to screen, measure, ruler, screen color picker, analyze image | Pending | |
+| Screen color picker | Tested | X11: copied color matches the screen pixel |
+| Mouse highlighter, inspect window, borderless window | Tested | Automated tests on X11. Limited on Wayland, where the app explains why |
+| Background remover | Opens | Automated tests only, not tried with a real model |
+| Video player, video trimmer | Tested | Automated tests on generated video, without real speakers |
+| GIF trimmer | Opens | |
+| Pin to screen, measure, ruler | Opens | |
+| Analyze image | Opens | Captures a region. The AI request needs an API key and is untested |
 | Image editor, photo editor, pixel editor | Opens | |
 | Image beautifier, effects, viewer, metadata, index folder | Opens | File picker shown |
 | Icon converter, combiner, comparer, converter, resizer, splitter, thumbnailer, watermark | Opens | |
 | GIF maker, video converter, video thumbnailer | Opens | Need `ffmpeg` |
-| Hash checker, QR code, borderless window, clipboard viewer, monitor test | Opens | |
+| Hash checker, QR code, clipboard viewer, monitor test | Opens | |
 | OCR | Opens | Region selection shown |
 | Remote storage browser | Opens | Asks for a configured server |
 | Network monitor | Tested | Reports live latency |

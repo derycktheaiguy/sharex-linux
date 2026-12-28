@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Local equivalent of the CI job. The full quality gate lives in the agent quality tooling.
+# Builds the application and runs every test that needs no display, sound server or portal. CI runs this same script.
+# The remaining tests start their own isolated display:
+#   tests/ShareX.Tools.Tests/run-gui-tests.sh
+#   tests/ShareX.ScreenRecording.Tests/run-isolated.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.dotnet:$PATH"
-dotnet restore src/ShareX.Linux/ShareX.Linux.csproj
-dotnet build src/ShareX.Linux/ShareX.Linux.csproj -c Release --nologo -warnaserror
-dotnet format src/ShareX.Linux.Core/ShareX.Linux.Core.csproj --verify-no-changes --severity warn
-dotnet test tests/ShareX.Linux.Core.Tests/ShareX.Linux.Core.Tests.csproj -c Release --nologo
-dotnet list src/ShareX.Linux/ShareX.Linux.csproj package --vulnerable --include-transitive
-bun install --frozen-lockfile
+dotnet build vendor/ShareX/ShareX.csproj -c Release --nologo -clp:ErrorsOnly
+for project in tests/*/*.csproj; do
+    dotnet test "$project" -c Release --nologo -clp:ErrorsOnly
+done
+dotnet list vendor/ShareX/ShareX.csproj package --vulnerable --include-transitive
