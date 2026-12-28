@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -144,6 +144,11 @@ namespace ShareX.ScreenCaptureLib
                                 InputHelpers.SendKeyPress(VirtualKeyCode.NEXT);
                                 break;
                             case ScrollMethod.ScrollMessage:
+                                if (!OperatingSystem.IsWindows())
+                                {
+                                    InputHelpers.SendMouseWheel(-120 * Options.ScrollAmount);
+                                    break;
+                                }
                                 for (int i = 0; i < Options.ScrollAmount; i++)
                                 {
                                     NativeMethods.SendMessage(selectedWindow.Handle, (int)WindowsMessages.VSCROLL, (int)ScrollBarCommands.SB_LINEDOWN, 0);

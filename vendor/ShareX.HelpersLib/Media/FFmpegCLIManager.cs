@@ -86,7 +86,7 @@ namespace ShareX.HelpersLib
 
         protected bool Run(string path, string args)
         {
-            if (!string.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase))
+            if (OperatingSystem.IsWindows() && !string.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase))
             {
                 return false;
             }
@@ -229,6 +229,13 @@ namespace ShareX.HelpersLib
         public DirectShowDevices GetDirectShowDevices()
         {
             DirectShowDevices devices = new DirectShowDevices();
+
+            if (!OperatingSystem.IsWindows())
+            {
+                // PipeWire and PulseAudio both provide this ALSA device.
+                devices.AudioDevices.Add("default");
+                return devices;
+            }
 
             Run("-list_devices true -f dshow -i dummy");
 

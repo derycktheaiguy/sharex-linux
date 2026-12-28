@@ -98,7 +98,8 @@ namespace ShareX
 
         private static async Task StartRecording(ScreenRecordOutput outputType, TaskSettings taskSettings, ScreenRecordStartMethod startMethod = ScreenRecordStartMethod.Region)
         {
-            bool useNative = taskSettings.CaptureSettings.ScreenRecordUseNative;
+            // ffmpeg cannot read a Wayland desktop; the native recorder uses the desktop portal.
+            bool useNative = taskSettings.CaptureSettings.ScreenRecordUseNative || (!OperatingSystem.IsWindows() && X11.IsWaylandSession);
             bool isGif = outputType == ScreenRecordOutput.GIF;
             if (!useNative && isGif)
             {

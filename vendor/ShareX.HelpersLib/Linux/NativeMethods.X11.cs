@@ -28,6 +28,55 @@ namespace ShareX.HelpersLib
             return true;
         }
 
+        public static uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize)
+        {
+            // XTest reaches X11 windows only. Report failure on Wayland instead of pretending the input arrived.
+            if (X11.IsWaylandSession) return 0;
+            return X11.Use((d, root) =>
+            {
+                uint sent = 0;
+                foreach (INPUT input in pInputs)
+                {
+                    if (input.Type == InputType.InputMouse) SendMouse(d, input.Data.Mouse);
+                    else if (input.Type == InputType.InputKeyboard)
+                    {
+                        string keysym = LinuxKeys.GetKeysym((InputKey)(int)input.Data.Keyboard.wVk) ?? (int)input.Data.Keyboard.wVk switch
+                        {
+                            0x10 or 0xA0 => "Shift_L", 0x11 or 0xA2 => "Control_L", 0x12 or 0xA4 => "Alt_L", 0x5B => "Super_L", _ => null
+                        };
+                        byte code = keysym == null ? (byte)0 : X11.XKeysymToKeycode(d, X11.XStringToKeysym(keysym));
+                        if (code == 0) break;
+                        X11.XTestFakeKeyEvent(d, code, input.Data.Keyboard.dwFlags.HasFlag(KeyboardEventFlags.KEYEVENTF_KEYUP) ? 0 : 1, 0);
+                    }
+                    else break;
+                    sent++;
+                }
+                X11.XFlush(d);
+                return sent;
+            }, 0u);
+        }
+
+        private static void SendMouse(nint d, MOUSEINPUT mouse)
+        {
+            void Button(MouseEventFlags flag, uint button, int press)
+            {
+                if (mouse.dwFlags.HasFlag(flag)) X11.XTestFakeButtonEvent(d, button, press, 0);
+            }
+            Button(MouseEventFlags.MOUSEEVENTF_LEFTDOWN, 1, 1);
+            Button(MouseEventFlags.MOUSEEVENTF_LEFTUP, 1, 0);
+            Button(MouseEventFlags.MOUSEEVENTF_MIDDLEDOWN, 2, 1);
+            Button(MouseEventFlags.MOUSEEVENTF_MIDDLEUP, 2, 0);
+            Button(MouseEventFlags.MOUSEEVENTF_RIGHTDOWN, 3, 1);
+            Button(MouseEventFlags.MOUSEEVENTF_RIGHTUP, 3, 0);
+            if (!mouse.dwFlags.HasFlag(MouseEventFlags.MOUSEEVENTF_WHEEL)) return;
+            int delta = unchecked((int)mouse.mouseData);
+            for (int i = 0; i < Math.Abs(delta) / 120; i++) // X11 reports one wheel notch as a click of button 4 or 5.
+            {
+                X11.XTestFakeButtonEvent(d, delta > 0 ? 4u : 5u, 1, 0);
+                X11.XTestFakeButtonEvent(d, delta > 0 ? 4u : 5u, 0, 0);
+            }
+        }
+
         public static bool SetCursorPos(int x, int y) => X11.Use((d, root) => X11.XWarpPointer(d, 0, root, 0, 0, 0, 0, x, y) != 0, false);
 
         public static IntPtr GetForegroundWindow() => X11.Use((d, root) =>

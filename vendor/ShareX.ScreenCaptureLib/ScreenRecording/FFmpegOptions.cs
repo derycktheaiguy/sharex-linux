@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -75,7 +75,7 @@ namespace ShareX.ScreenCaptureLib
                     return FileHelpers.GetAbsolutePath(CLIPath);
                 }
 
-                return FileHelpers.GetAbsolutePath("ffmpeg.exe");
+                return OperatingSystem.IsWindows() ? FileHelpers.GetAbsolutePath("ffmpeg.exe") : LinuxFFmpeg.Find();
             }
         }
 

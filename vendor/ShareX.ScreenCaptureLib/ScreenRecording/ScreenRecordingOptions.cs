@@ -1,4 +1,4 @@
-﻿#region License Information (GPL v3)
+#region License Information (GPL v3)
 
 /*
     ShareX - A program that allows you to take screenshots and share any file type
@@ -93,7 +93,28 @@ namespace ShareX.ScreenCaptureLib
 
             string framerate = isCustom ? "$fps$" : FPS.ToString();
 
-            if (IsRecording)
+            if (IsRecording && !OperatingSystem.IsWindows())
+            {
+                if (FFmpeg.IsAudioSourceSelected)
+                {
+                    AppendInputDevice(args, "alsa", true);
+                    args.Append($"-i {Helpers.EscapeCLIText(FFmpeg.AudioSource)} ");
+                }
+
+                if (FFmpeg.IsVideoSourceSelected)
+                {
+                    string x = isCustom ? "$area_x$" : CaptureArea.X.ToString();
+                    string y = isCustom ? "$area_y$" : CaptureArea.Y.ToString();
+                    string size = isCustom ? "$area_width$x$area_height$" : $"{CaptureArea.Width}x{CaptureArea.Height}";
+
+                    // https://ffmpeg.org/ffmpeg-devices.html#x11grab
+                    AppendInputDevice(args, "x11grab", false);
+                    args.Append($"-framerate {framerate} -video_size {size} ");
+                    args.Append($"-draw_mouse {(isCustom ? "$cursor$" : DrawCursor ? "1" : "0")} ");
+                    args.Append($"-i {Environment.GetEnvironmentVariable("DISPLAY")}+{x},{y} ");
+                }
+            }
+            else if (IsRecording)
             {
                 if (FFmpeg.IsVideoSourceSelected)
                 {

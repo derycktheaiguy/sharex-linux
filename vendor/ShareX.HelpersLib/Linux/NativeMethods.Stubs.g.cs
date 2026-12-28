@@ -50,7 +50,6 @@ namespace ShareX.HelpersLib
         public static bool ReleaseCapture(IntPtr hwnd) { return default; }
         public static int ReleaseDC(IntPtr hWnd, IntPtr hDC) { return default; }
         public static uint SendInput(uint nInputs, ref INPUT pInputs, int cbSize) { return default; }
-        public static uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize) { return default; }
         public static IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam) { return default; }
         public static IntPtr SendMessage(IntPtr hWnd, int Msg, int wParam, int lParam) { return default; }
         public static IntPtr SendMessage(IntPtr hWnd, int Msg, int wParam, string lParam) { return default; }
