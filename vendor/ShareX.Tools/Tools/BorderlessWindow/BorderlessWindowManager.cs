@@ -32,6 +32,7 @@ namespace ShareX.Tools;
 public static class BorderlessWindowManager
 {
     private static readonly ConcurrentDictionary<IntPtr, BorderlessWindowInfo> BorderlessWindows = new();
+    private static readonly ConcurrentDictionary<IntPtr, X11Windows.BorderlessState> LinuxWindows = new();
 
     public static bool ToggleBorderlessWindow(string windowTitle, bool useWorkingArea = false)
     {
@@ -40,7 +41,7 @@ public static class BorderlessWindowManager
             return false;
         }
 
-        IntPtr handle = NativeMethods.SearchWindow(windowTitle);
+        IntPtr handle = OperatingSystem.IsWindows() ? NativeMethods.SearchWindow(windowTitle) : X11Windows.FindByTitle(windowTitle);
         if (handle == IntPtr.Zero)
         {
             return false;
@@ -52,6 +53,13 @@ public static class BorderlessWindowManager
 
     public static void ToggleBorderlessWindow(IntPtr handle, bool useWorkingArea = false)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            if (LinuxWindows.TryRemove(handle, out X11Windows.BorderlessState? state)) X11Windows.Restore(handle, state);
+            else LinuxWindows[handle] = X11Windows.MakeBorderless(handle, useWorkingArea);
+            return;
+        }
+
         if (BorderlessWindows.TryGetValue(handle, out BorderlessWindowInfo? info))
         {
             RestoreWindow(handle, info);

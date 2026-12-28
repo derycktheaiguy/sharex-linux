@@ -17,7 +17,7 @@
 
     <Window.Styles>
         <Style Selector="TextBox.hash-value">
-            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontFamily" Value="Consolas,DejaVu Sans Mono,Ubuntu Sans Mono,Noto Sans Mono,monospace"/>
         </Style>
         <Style Selector="Button.browse-button">
             <Setter Property="MinWidth" Value="88"/>

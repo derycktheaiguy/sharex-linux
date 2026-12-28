@@ -43,6 +43,7 @@ public partial class VideoTrimmerWindow : Window
         Func<string?>? resolveFFmpegPath = null)
     {
         AvaloniaXamlLoader.Load(this);
+        if (!OperatingSystem.IsWindows()) LinuxFFmpeg.PreferredPath = ffmpegPath;
         _viewModel = new(ffmpegPath, this.FindControl<WindowsMediaPlayer>("Player")!, playNotificationSound, resolveFFmpegPath);
         DataContext = _viewModel;
         RequestedThemeVariant = ThemeManager.GetCurrentTheme();

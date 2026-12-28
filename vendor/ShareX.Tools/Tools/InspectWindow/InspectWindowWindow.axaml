@@ -18,7 +18,7 @@
 
     <Window.Styles>
         <Style Selector="TextBox.detail-value">
-            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontFamily" Value="Consolas,DejaVu Sans Mono,Ubuntu Sans Mono,Noto Sans Mono,monospace"/>
             <Setter Property="FontWeight" Value="Normal"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Padding" Value="10,8"/>
@@ -78,6 +78,9 @@
 
                 <Grid Grid.Row="1" ColumnDefinitions="300,*" ColumnSpacing="12">
                     <StackPanel Grid.Column="0" Spacing="12">
+                        <TextBlock Text="{x:Static vm:LinuxStrings.WaylandWindows}"
+                                   IsVisible="{x:Static vm:LinuxStrings.ShowWaylandNotice}"
+                                   FontWeight="Normal" TextWrapping="Wrap"/>
                         <Border Classes="tool-panel" Padding="16">
                             <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
                                 <Grid Grid.Row="0" ColumnDefinitions="16,*" ColumnSpacing="8">

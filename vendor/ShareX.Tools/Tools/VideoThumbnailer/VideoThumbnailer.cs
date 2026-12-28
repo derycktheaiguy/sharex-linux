@@ -44,12 +44,28 @@ namespace ShareX.Tools
 
         public VideoThumbnailer(string ffmpegPath, VideoThumbnailOptions options)
         {
-            FFmpegPath = ffmpegPath;
+            FFmpegPath = OperatingSystem.IsWindows() ? ffmpegPath : LinuxFFmpeg.Require(ffmpegPath);
             Options = options;
         }
 
         private void UpdateVideoInfo()
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                LinuxVideoInfo info = Task.Run(() => LinuxFFmpeg.ProbeAsync(MediaPath, FFmpegPath)).GetAwaiter().GetResult();
+                VideoInfo = new VideoInfo
+                {
+                    FilePath = MediaPath,
+                    Duration = TimeSpan.FromSeconds(info.Duration),
+                    Bitrate = info.Bitrate,
+                    VideoCodec = info.VideoCodec,
+                    VideoResolution = new Size(info.Width, info.Height),
+                    VideoFPS = info.FrameRate,
+                    AudioCodec = info.AudioCodec
+                };
+                return;
+            }
+
             using (FFmpegCLIManager ffmpeg = new FFmpegCLIManager(FFmpegPath))
             {
                 VideoInfo = ffmpeg.GetVideoInfo(MediaPath);

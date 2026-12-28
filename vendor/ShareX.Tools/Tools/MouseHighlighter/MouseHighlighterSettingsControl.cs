@@ -86,6 +86,8 @@ public sealed class MouseHighlighterSettingsControl : UserControl
             UpdateMode();
             Changed();
         };
+        if (LinuxStrings.ShowWaylandNotice)
+            panel.Children.Add(new TextBlock { Text = LinuxStrings.HighlighterOnWayland, TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(Row(Strings.MouseHighlighter_Mode, mode));
         panel.Children.Add(primaryColor);
         panel.Children.Add(primaryCrosshairs);

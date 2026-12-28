@@ -139,6 +139,14 @@ public sealed class BackgroundRemovalService : IDisposable
             return new SessionCreationResult(new InferenceSession(modelPath), "CPU");
         }
 
+        if (!OperatingSystem.IsWindows())
+        {
+            // This build carries the CPU runtime. DirectML exists only on Windows.
+            return device == BackgroundRemovalDevice.Auto
+                ? new SessionCreationResult(new InferenceSession(modelPath), "CPU")
+                : throw new NotSupportedException("GPU processing is not available on Linux. Select CPU or Auto.");
+        }
+
         if (device == BackgroundRemovalDevice.GPU)
         {
             return CreateDirectMLSession(modelPath);

@@ -25,12 +25,22 @@
     <ProjectReference Include="..\ShareX.OCR\ShareX.OCR.csproj" />
   </ItemGroup>
 
+  <!-- ShareX Linux: Linux/Replacements declares the same types as these Windows-only files. -->
+  <ItemGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <Compile Remove="Controls\Media\*.cs" />
+    <Compile Remove="Tools\MouseHighlighter\MouseHighlighterMouseHook.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <Compile Remove="Linux\Replacements\*.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="ShareX.AvaloniaUI.Imaging" />
     <Using Include="ShareX.Tools.Infrastructure" />
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="ShareX.Tools.Tests" />
     <EmbeddedResource Include="Tools\DirectoryIndexer\IndexerDefault.css" LogicalName="ShareX.Tools.DirectoryIndexer.IndexerDefault.css" />
   </ItemGroup>
 
