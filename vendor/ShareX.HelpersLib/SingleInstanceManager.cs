@@ -87,20 +87,16 @@ namespace ShareX.HelpersLib
 
         private async Task ListenForConnectionsAsync()
         {
+            // Holding a second server open keeps the socket listening between connections, so no arguments are lost.
+            using NamedPipeServerStream socketOwner = OperatingSystem.IsWindows() ? null : TryCreateUnixPipeServer();
+
             while (!cts.IsCancellationRequested)
             {
                 bool namedPipeServerCreated = false;
 
                 try
                 {
-                    PipeSecurity pipeSecurity = new PipeSecurity();
-
-                    using (WindowsIdentity identity = WindowsIdentity.GetCurrent())
-                    {
-                        pipeSecurity.AddAccessRule(new PipeAccessRule(identity.User, PipeAccessRights.ReadWrite, AccessControlType.Allow));
-                    }
-
-                    using (NamedPipeServerStream namedPipeServer = NamedPipeServerStreamAcl.Create(PipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, pipeSecurity))
+                    using (NamedPipeServerStream namedPipeServer = OperatingSystem.IsWindows() ? CreateWindowsPipeServer() : CreateUnixPipeServer())
                     {
                         namedPipeServerCreated = true;
 
@@ -141,11 +137,48 @@ namespace ShareX.HelpersLib
             }
         }
 
+        private NamedPipeServerStream CreateWindowsPipeServer()
+        {
+            PipeSecurity pipeSecurity = new PipeSecurity();
+
+            using (WindowsIdentity identity = WindowsIdentity.GetCurrent())
+            {
+                pipeSecurity.AddAccessRule(new PipeAccessRule(identity.User, PipeAccessRights.ReadWrite, AccessControlType.Allow));
+            }
+
+            return NamedPipeServerStreamAcl.Create(PipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, pipeSecurity);
+        }
+
+        private NamedPipeServerStream CreateUnixPipeServer()
+        {
+            return new NamedPipeServerStream(DesktopIntegration.GetRuntimePath(PipeName), PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
+                PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        }
+
+        private NamedPipeServerStream TryCreateUnixPipeServer()
+        {
+            try
+            {
+                return CreateUnixPipeServer();
+            }
+            catch (Exception e)
+            {
+                DebugHelper.WriteException(e);
+                return null;
+            }
+        }
+
+        private NamedPipeClientStream CreatePipeClient()
+        {
+            return OperatingSystem.IsWindows() ? new NamedPipeClientStream(".", PipeName, PipeDirection.Out) :
+                new NamedPipeClientStream(".", DesktopIntegration.GetRuntimePath(PipeName), PipeDirection.Out, PipeOptions.CurrentUserOnly);
+        }
+
         private void RedirectArgumentsToFirstInstance(string[] args)
         {
             try
             {
-                using (NamedPipeClientStream namedPipeClient = new NamedPipeClientStream(".", PipeName, PipeDirection.Out))
+                using (NamedPipeClientStream namedPipeClient = CreatePipeClient())
                 {
                     namedPipeClient.Connect(ConnectTimeout);
 

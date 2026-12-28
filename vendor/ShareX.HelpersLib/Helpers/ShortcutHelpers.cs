@@ -71,6 +71,11 @@ namespace ShareX.HelpersLib
             {
                 try
                 {
+                    if (!OperatingSystem.IsWindows())
+                    {
+                        return DesktopEntries.CheckShortcut(shortcutPath, targetPath);
+                    }
+
                     string shortcutTargetPath = GetShortcutTargetPath(shortcutPath);
                     return !string.IsNullOrEmpty(shortcutTargetPath) && shortcutTargetPath.Equals(targetPath, StringComparison.OrdinalIgnoreCase);
                 }
@@ -85,6 +90,11 @@ namespace ShareX.HelpersLib
 
         private static string GetShortcutPath(Environment.SpecialFolder specialFolder, string shortcutName)
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                return DesktopEntries.GetShortcutPath(specialFolder, shortcutName);
+            }
+
             string folderPath = Environment.GetFolderPath(specialFolder);
 
             if (!shortcutName.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
@@ -100,6 +110,12 @@ namespace ShareX.HelpersLib
             if (!string.IsNullOrEmpty(shortcutPath) && !string.IsNullOrEmpty(targetPath) && File.Exists(targetPath))
             {
                 DeleteShortcut(shortcutPath);
+
+                if (!OperatingSystem.IsWindows())
+                {
+                    DesktopEntries.CreateShortcut(shortcutPath, targetPath, arguments);
+                    return true;
+                }
 
                 WshShell shell = new WshShell();
                 IWshShortcut shortcut = ((IWshShell)shell).CreateShortcut(shortcutPath);

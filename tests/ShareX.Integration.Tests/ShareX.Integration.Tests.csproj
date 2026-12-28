@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\vendor\ShareX.HelpersLib\ShareX.HelpersLib.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The real application files, compiled against ShareXStubs.cs so they can be tested without the application. -->
+    <Compile Include="..\..\vendor\ShareX\StartupManager.cs" Link="ShareX\StartupManager.cs" />
+    <Compile Include="..\..\vendor\ShareX\IntegrationHelpers.cs" Link="ShareX\IntegrationHelpers.cs" />
+    <Compile Include="..\..\vendor\ShareX\SystemOptions.cs" Link="ShareX\SystemOptions.cs" />
+    <Compile Include="..\..\vendor\ShareX\Infrastructure\FileTypeRegistration.cs" Link="ShareX\FileTypeRegistration.cs" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

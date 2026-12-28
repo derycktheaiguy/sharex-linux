@@ -494,6 +494,12 @@ namespace ShareX.HelpersLib
 
         public static void OpenFolderAndSelectFile(string filePath)
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                DesktopIntegration.RevealFile(filePath);
+                return;
+            }
+
             IntPtr pidl = ILCreateFromPathW(filePath);
 
             try
@@ -590,6 +596,8 @@ namespace ShareX.HelpersLib
 
         public static float GetScreenScalingFactor()
         {
+            if (!OperatingSystem.IsWindows()) return 1f;
+
             float scalingFactor;
 
             IntPtr desktop = GetDC(IntPtr.Zero);

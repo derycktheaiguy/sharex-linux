@@ -48,6 +48,12 @@ namespace ShareX
 
         private static bool GetSystemOptionBoolean(string name)
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                string option = DesktopIntegration.GetSystemOption(name);
+                return option == "1" || (bool.TryParse(option, out bool enabled) && enabled);
+            }
+
             object value = RegistryHelpers.GetValue(RegistryPath, name, RegistryHive.LocalMachine);
 
             if (value != null)
@@ -79,6 +85,8 @@ namespace ShareX
 
         private static string GetSystemOptionString(string name)
         {
+            if (!OperatingSystem.IsWindows()) return DesktopIntegration.GetSystemOption(name);
+
             string value = RegistryHelpers.GetValueString(RegistryPath, name, RegistryHive.LocalMachine);
 
             if (value == null)

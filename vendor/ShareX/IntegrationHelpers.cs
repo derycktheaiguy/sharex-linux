@@ -84,10 +84,19 @@ namespace ShareX
         private static readonly string ChromeHostManifestFilePath = FileHelpers.GetAbsolutePath("host-manifest-chrome.json");
         private static readonly string FirefoxHostManifestFilePath = FileHelpers.GetAbsolutePath("host-manifest-firefox.json");
 
+        // Application IDs and file types used on Linux in place of the registry keys above.
+        private const string LinuxImageEditorId = "sharex-image-editor";
+        private const string LinuxPhotoEditorId = "sharex-photo-editor";
+        private const string LinuxCustomUploaderId = "sharex-custom-uploader";
+        private const string LinuxImageEffectId = "sharex-image-effect";
+        private const string LinuxImageTypes = "image/png;image/jpeg;image/gif;image/bmp;image/webp";
+
         public static bool CheckShellContextMenuButton()
         {
             try
             {
+                if (!OperatingSystem.IsWindows()) return DesktopEntries.CheckUploadMenu(DesktopIntegration.ExecutablePath);
+
                 return RegistryHelpers.CheckStringValue(ShellExtMenuFilesCmd, null, ShellExtPath) &&
                     RegistryHelpers.CheckStringValue(ShellExtMenuDirectoryCmd, null, ShellExtPath);
             }
@@ -121,6 +130,12 @@ namespace ShareX
 
         private static void RegisterShellContextMenuButton()
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                DesktopEntries.SetUploadMenu(true, DesktopIntegration.ExecutablePath, ShellExtDesc);
+                return;
+            }
+
             RegistryHelpers.CreateRegistry(ShellExtMenuFiles, ShellExtDesc);
             RegistryHelpers.CreateRegistry(ShellExtMenuFiles, "Icon", ShellExtIcon);
             RegistryHelpers.CreateRegistry(ShellExtMenuFilesCmd, ShellExtPath);
@@ -132,6 +147,12 @@ namespace ShareX
 
         private static void UnregisterShellContextMenuButton()
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                DesktopEntries.SetUploadMenu(false, null, null);
+                return;
+            }
+
             RegistryHelpers.RemoveRegistry(ShellExtMenuFiles);
             RegistryHelpers.RemoveRegistry(ShellExtMenuDirectory);
         }
@@ -140,6 +161,8 @@ namespace ShareX
         {
             try
             {
+                if (!OperatingSystem.IsWindows()) return DesktopEntries.CheckApplication(LinuxImageEditorId, DesktopIntegration.ExecutablePath);
+
                 return RegistryHelpers.CheckStringValue(ShellExtEditImageCmd, null, ShellExtEditPath);
             }
             catch (Exception e)
@@ -172,6 +195,12 @@ namespace ShareX
 
         private static void RegisterEditShellContextMenuButton()
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                DesktopEntries.SetApplication(true, LinuxImageEditorId, DesktopIntegration.ExecutablePath, "-ImageEditor", ShellExtEditDesc, LinuxImageTypes);
+                return;
+            }
+
             RegistryHelpers.CreateRegistry(ShellExtEditImage, ShellExtEditDesc);
             RegistryHelpers.CreateRegistry(ShellExtEditImage, "Icon", ShellExtEditIcon);
             RegistryHelpers.CreateRegistry(ShellExtEditImageCmd, ShellExtEditPath);
@@ -179,6 +208,12 @@ namespace ShareX
 
         private static void UnregisterEditShellContextMenuButton()
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                DesktopEntries.SetApplication(false, LinuxImageEditorId, null, null, null, null);
+                return;
+            }
+
             RegistryHelpers.RemoveRegistry(ShellExtEditImage);
         }
 
@@ -186,6 +221,8 @@ namespace ShareX
         {
             try
             {
+                if (!OperatingSystem.IsWindows()) return DesktopEntries.CheckApplication(LinuxPhotoEditorId, DesktopIntegration.ExecutablePath);
+
                 return RegistryHelpers.CheckStringValue(ShellExtPhotoEditorImageCmd, null, ShellExtPhotoEditorPath);
             }
             catch (Exception e)
@@ -215,6 +252,12 @@ namespace ShareX
 
         private static void RegisterPhotoEditorShellContextMenuButton()
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                DesktopEntries.SetApplication(true, LinuxPhotoEditorId, DesktopIntegration.ExecutablePath, "-PhotoEditor", ShellExtPhotoEditorDesc, LinuxImageTypes);
+                return;
+            }
+
             RegistryHelpers.CreateRegistry(ShellExtPhotoEditorImage, ShellExtPhotoEditorDesc);
             RegistryHelpers.CreateRegistry(ShellExtPhotoEditorImage, "Icon", ShellExtPhotoEditorIcon);
             RegistryHelpers.CreateRegistry(ShellExtPhotoEditorImageCmd, ShellExtPhotoEditorPath);
@@ -222,6 +265,12 @@ namespace ShareX
 
         private static void UnregisterPhotoEditorShellContextMenuButton()
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                DesktopEntries.SetApplication(false, LinuxPhotoEditorId, null, null, null, null);
+                return;
+            }
+
             RegistryHelpers.RemoveRegistry(ShellExtPhotoEditorImage);
         }
 
@@ -229,6 +278,8 @@ namespace ShareX
         {
             try
             {
+                if (!OperatingSystem.IsWindows()) return DesktopEntries.CheckFileType(LinuxCustomUploaderId, DesktopIntegration.ExecutablePath);
+
                 return RegistryHelpers.CheckStringValue(ShellCustomUploaderExtensionPath, null, ShellCustomUploaderExtensionValue) &&
                     RegistryHelpers.CheckStringValue(ShellCustomUploaderCommandPath, null, ShellCustomUploaderCommandValue);
             }
@@ -262,6 +313,13 @@ namespace ShareX
 
         private static void RegisterCustomUploaderExtension()
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                DesktopEntries.SetFileType(true, LinuxCustomUploaderId, DesktopIntegration.ExecutablePath, "-CustomUploader",
+                    ShellCustomUploaderAssociateValue, "sxcu", "application/json");
+                return;
+            }
+
             RegistryHelpers.CreateRegistry(ShellCustomUploaderExtensionPath, ShellCustomUploaderExtensionValue);
             RegistryHelpers.CreateRegistry(ShellCustomUploaderAssociatePath, ShellCustomUploaderAssociateValue);
             RegistryHelpers.CreateRegistry(ShellCustomUploaderIconPath, ShellCustomUploaderIconValue);
@@ -272,6 +330,12 @@ namespace ShareX
 
         private static void UnregisterCustomUploaderExtension()
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                DesktopEntries.SetFileType(false, LinuxCustomUploaderId, null, null, null, null, null);
+                return;
+            }
+
             RegistryHelpers.RemoveRegistry(ShellCustomUploaderExtensionPath);
             RegistryHelpers.RemoveRegistry(ShellCustomUploaderAssociatePath);
         }
@@ -280,6 +344,8 @@ namespace ShareX
         {
             try
             {
+                if (!OperatingSystem.IsWindows()) return DesktopEntries.CheckFileType(LinuxImageEffectId, DesktopIntegration.ExecutablePath);
+
                 return RegistryHelpers.CheckStringValue(ShellImageEffectExtensionPath, null, ShellImageEffectExtensionValue) &&
                     RegistryHelpers.CheckStringValue(ShellImageEffectCommandPath, null, ShellImageEffectCommandValue);
             }
@@ -313,6 +379,13 @@ namespace ShareX
 
         private static void RegisterImageEffectExtension()
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                DesktopEntries.SetFileType(true, LinuxImageEffectId, DesktopIntegration.ExecutablePath, "-ImageEffect",
+                    ShellImageEffectAssociateValue, "sxie", "application/zip");
+                return;
+            }
+
             RegistryHelpers.CreateRegistry(ShellImageEffectExtensionPath, ShellImageEffectExtensionValue);
             RegistryHelpers.CreateRegistry(ShellImageEffectAssociatePath, ShellImageEffectAssociateValue);
             RegistryHelpers.CreateRegistry(ShellImageEffectIconPath, ShellImageEffectIconValue);
@@ -323,6 +396,12 @@ namespace ShareX
 
         private static void UnregisterImageEffectExtension()
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                DesktopEntries.SetFileType(false, LinuxImageEffectId, null, null, null, null, null);
+                return;
+            }
+
             RegistryHelpers.RemoveRegistry(ShellImageEffectExtensionPath);
             RegistryHelpers.RemoveRegistry(ShellImageEffectAssociatePath);
         }
@@ -331,6 +410,8 @@ namespace ShareX
         {
             try
             {
+                if (!OperatingSystem.IsWindows()) return DesktopEntries.CheckBrowserHost(false, ChromeHostManifestFilePath);
+
                 return RegistryHelpers.CheckStringValue(ChromeNativeMessagingHosts, null, ChromeHostManifestFilePath) && File.Exists(ChromeHostManifestFilePath);
             }
             catch (Exception e)
@@ -363,11 +444,23 @@ namespace ShareX
 
         private static void RegisterChromeExtensionSupport()
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                DesktopEntries.SetBrowserHost(true, false, ChromeHostManifestFilePath);
+                return;
+            }
+
             RegistryHelpers.CreateRegistry(ChromeNativeMessagingHosts, ChromeHostManifestFilePath);
         }
 
         private static void UnregisterChromeExtensionSupport()
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                DesktopEntries.SetBrowserHost(false, false, null);
+                return;
+            }
+
             RegistryHelpers.RemoveRegistry(ChromeNativeMessagingHosts);
         }
 
@@ -375,6 +468,8 @@ namespace ShareX
         {
             try
             {
+                if (!OperatingSystem.IsWindows()) return DesktopEntries.CheckBrowserHost(true, FirefoxHostManifestFilePath);
+
                 return RegistryHelpers.CheckStringValue(FirefoxNativeMessagingHosts, null, FirefoxHostManifestFilePath) && File.Exists(FirefoxHostManifestFilePath);
             }
             catch (Exception e)
@@ -407,22 +502,34 @@ namespace ShareX
 
         private static void RegisterFirefoxAddonSupport()
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                DesktopEntries.SetBrowserHost(true, true, FirefoxHostManifestFilePath);
+                return;
+            }
+
             RegistryHelpers.CreateRegistry(FirefoxNativeMessagingHosts, FirefoxHostManifestFilePath);
         }
 
         private static void UnregisterFirefoxAddonSupport()
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                DesktopEntries.SetBrowserHost(false, true, null);
+                return;
+            }
+
             RegistryHelpers.RemoveRegistry(FirefoxNativeMessagingHosts);
         }
 
         public static bool CheckSendToMenuButton()
         {
-            return ShortcutHelpers.CheckShortcut(Environment.SpecialFolder.SendTo, "ShareX", Environment.ProcessPath);
+            return ShortcutHelpers.CheckShortcut(Environment.SpecialFolder.SendTo, "ShareX", DesktopIntegration.ExecutablePath);
         }
 
         public static bool CreateSendToMenuButton(bool create)
         {
-            return ShortcutHelpers.SetShortcut(create, Environment.SpecialFolder.SendTo, "ShareX", Environment.ProcessPath);
+            return ShortcutHelpers.SetShortcut(create, Environment.SpecialFolder.SendTo, "ShareX", DesktopIntegration.ExecutablePath);
         }
 
         public static bool CheckSteamShowInApp()

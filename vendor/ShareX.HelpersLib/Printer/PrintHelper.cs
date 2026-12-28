@@ -25,6 +25,7 @@
 
 using SkiaSharp;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Printing;
 using Image = SkiaSharp.SKBitmap;
@@ -89,7 +90,7 @@ namespace ShareX.HelpersLib
         internal (SKBitmap Bitmap, bool HasMore) RenderPreviewPage(int pageIndex)
         {
             PageSettings pageSettings = printDocument?.PrinterSettings.IsValid == true ? printDocument.DefaultPageSettings : null;
-            Size size = pageSettings?.Bounds.Size ?? new Size(850, 1100);
+            Size size = pageSettings?.Bounds.Size ?? DesktopPrinter.PageSize;
             if (PrintType == PrintType.Image) return (RenderImagePage(Image, size, Settings), false);
             PrintTextHelper renderer = new() { Text = Text, Font = Settings.TextFont };
             renderer.BeginPrint();
@@ -126,7 +127,8 @@ namespace ShareX.HelpersLib
 
         public bool Print()
         {
-            if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("A printing backend is required for this platform.");
+            if (!OperatingSystem.IsWindows()) return Printable && DesktopPrinter.Print(RenderPages(), Settings);
+
             if (Printable && (!Settings.ShowPrintDialog || WindowsPrintDialog.Show(printDocument)))
             {
                 if (PrintType == PrintType.Text)
@@ -140,6 +142,26 @@ namespace ShareX.HelpersLib
             }
 
             return false;
+        }
+
+        internal IEnumerable<SKBitmap> RenderPages()
+        {
+            Size size = DesktopPrinter.PageSize;
+
+            if (PrintType == PrintType.Image)
+            {
+                yield return RenderImagePage(Image, size, Settings);
+                yield break;
+            }
+
+            PrintTextHelper renderer = new() { Text = Text, Font = Settings.TextFont };
+            renderer.BeginPrint();
+            bool hasMore = true;
+
+            while (hasMore)
+            {
+                yield return renderer.RenderPage(size, new Rectangle(100, 100, size.Width - 200, size.Height - 200), out hasMore);
+            }
         }
 
         private void printDocument_BeginPrint(object sender, PrintEventArgs e)
